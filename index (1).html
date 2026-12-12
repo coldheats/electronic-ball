@@ -650,7 +650,7 @@ function spawnAll(){
   for(const e of ents){
     const sx=e.team==='red'?-42:42;e.x=sx;e.z=zs[e.idx];e.y=groundAt(e.x,e.z,0);e.vx=e.vy=e.vz=0;
     e.yaw=e.team==='red'?-Math.PI/2:Math.PI/2;e.pitch=0;e.hp=100;e.alive=true;e.charges=MAXC;e.cool=0;
-    e.token=false;e.addon=null;e.addonT=0;e.grenade=false;e.mounted=null;e.stats={dmg:0,downs:0,hits:0,shots:0};
+    e.god=false;e.token=false;e.addon=null;e.addonT=0;e.grenade=false;e.mounted=null;e.stats={dmg:0,downs:0,hits:0,shots:0};
     e.bot.path=null;e.bot.goal=null;e.bot.target=null;e.bot.think=Math.random()*0.3;
     e.m.g.visible=!e.isHuman;e.m.g.rotation.set(0,e.yaw,0);
   }
@@ -689,6 +689,7 @@ function updateHud(){
   const b=[];
   if(me.token)b.push(me.team==='red'?'Power token · turret':'Power token · shield');
   if(me.addon)b.push(ADDONS[me.addon].n+' '+Math.ceil(me.addonT)+'s');
+  if(me.god)b.push('Invincible');
   if(me.grenade)b.push('Grenade ready');
   if(grenadeItem&&!grenadeItem.holder)b.push('Grenade on the field');
   const bs=b.join('|');if(bs!==lastHud){lastHud=bs;$('badges').innerHTML='';b.forEach(t=>{const s=document.createElement('span');s.textContent=t;$('badges').appendChild(s);});}
@@ -703,8 +704,23 @@ function updateHud(){
 const dist2=(a,b)=>{const dx=a.x-b.x,dz=a.z-b.z;return dx*dx+dz*dz;};
 
 // ============================ COMBAT ============================
+// ---- cheat: shoot the purple ring around the planet -> invincible for the round ----
+const RING_C=[40,70,-230],RING_R=90,RING_TILT=1.2;
+function ringHit(ox,oy,oz,dx,dy,dz){
+  const n=[0,-Math.sin(RING_TILT),Math.cos(RING_TILT)];
+  const den=dx*n[0]+dy*n[1]+dz*n[2];if(Math.abs(den)<1e-4)return false;
+  const t=((RING_C[0]-ox)*n[0]+(RING_C[1]-oy)*n[1]+(RING_C[2]-oz)*n[2])/den;if(t<=0)return false;
+  const px=ox+dx*t-RING_C[0],py=oy+dy*t-RING_C[1],pz=oz+dz*t-RING_C[2];
+  return Math.abs(Math.hypot(px,py,pz)-RING_R)<7;
+}
+function grantGod(e){
+  if(e.god||!e.alive)return;e.god=true;
+  if(e===human){toast('CHEAT UNLOCKED · invincible this round',3);sfx('tok');sfx('pick');rumble(0.6,0.9,300);}
+  addFeed(e.name+' found the ring cheat');
+}
 function damage(v,amt,src){
   if(!v.alive||S.mode!=='live')return;
+  if(v.god){if(src===human||v===human)spark(v.x,v.y+1,v.z,0xa45bff,0.9,0.2);return;}
   v.hp-=amt;if(src){src.stats.dmg+=Math.min(amt,v.hp+amt);src.stats.hits++;}
   if(v===human)rumble(0.7,0.5,160);
   if(src===human&&v!==human)rumble(0.05,0.35,60);
@@ -736,7 +752,9 @@ function tryFire(e){
   const ax=tx-ox,ay=ty-oy,az=tz-oz,al=Math.hypot(ax,ay,az);
   const dmg=e.addon==='over'?50:PULSE_DMG;
   firePulse(e,ax/al,ay/al,az/al,dmg,ox,oy,oz,PULSE_SPEED,e.addon==='over'?'#ffb35c':null);
-  sfx('zap',e===human?1:0.25);return true;
+  sfx('zap',e===human?1:0.25);
+  if(e===human&&!e.god&&ringHit(e.x,e.y+EYE,e.z,dx,dy,dz)){if(NET.on&&!NET.isHost){netReq('god');toast('CHEAT UNLOCKED · invincible this round',3);}else grantGod(e);}
+  return true;
 }
 function turretFire(t){
   if(t.over||t.cool>0)return false;
@@ -1009,6 +1027,8 @@ $('stick').addEventListener('pointerup',stickEnd);$('stick').addEventListener('p
 function stickMove(ev){const r=$('stick').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
   let dx=(ev.clientX-cx)/50,dy=(ev.clientY-cy)/50;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}
   touchState.mx=dx;touchState.mz=dy;$('knob').style.transform=`translate(${dx*35}px,${dy*35}px)`;}
+// any touch on the screen brings the on-screen controls back
+addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch'&&pad.active){pad.active=false;$('touch').classList.remove('hide');}},{capture:true,passive:true});
 canvas.addEventListener('pointerdown',ev=>{if(ev.pointerType==='mouse')return;if(touchState.lookId===null){touchState.lookId=ev.pointerId;touchState.lx=ev.clientX;touchState.ly=ev.clientY;}});
 addEventListener('pointermove',ev=>{if(ev.pointerId!==touchState.lookId)return;look((ev.clientX-touchState.lx)*0.006,(ev.clientY-touchState.ly)*0.006);touchState.lx=ev.clientX;touchState.ly=ev.clientY;});
 const lookEnd=ev=>{if(ev.pointerId===touchState.lookId)touchState.lookId=null;};
@@ -1120,7 +1140,8 @@ function pollPad(dt){
   if(!p){pad.mx=pad.mz=0;pad.fire=pad.jump=false;return;}
   const now=p.buttons.map(b=>!!(b&&(b.pressed||b.value>0.5)));const edge=i=>now[i]&&!pad.prev[i];
   const [mx,my]=dz2(p.axes[0]||0,p.axes[1]||0),[lx,ly,lk]=dz2(p.axes[2]||0,p.axes[3]||0);
-  if(!pad.active&&(now.some(Boolean)||mx||my||lk)){pad.active=true;$('touch').classList.add('hide');renderPadList(true);}
+  // a controller only takes over after a real button press or a firm stick push (ignores phantom/idle devices)
+  if(!pad.active&&(now.some(Boolean)||Math.hypot(p.axes[0]||0,p.axes[1]||0)>0.6||Math.hypot(p.axes[2]||0,p.axes[3]||0)>0.6)){pad.active=true;if(isTouch)$('touch').classList.add('hide');renderPadList(true);}
   pad.mx=0;pad.mz=0;pad.fire=false;pad.jump=false;
   if(visible('ctrl')){if(edge(1)||edge(9))$('ctrlDone').click();}
   else if(visible('lobby')){if(edge(0))$('lbReady').click();if(edge(9))$('lbStart').click();if(edge(1))$('lbBack').click();}
@@ -1211,18 +1232,4 @@ function renderLobby(){
   $('lbStart').classList.toggle('hide',!iAmHost);$('lbStart').disabled=!allReady;
   const hn=host?cleanName(host.presence.n):'';
   $('lbStatus').textContent=!NET.room?'':list.length<=1?'You are the only one here. Share the game link so friends can join, or start with a full AI squad.':
-    iAmHost?(allReady?'Everyone is ready. Start the match when you like.':'You are the host. Waiting for everyone to ready up.'):('Host: '+hn+(allReady?' · everyone ready, waiting for the host to start':' · ready up!'));
-  if(key===lobbyKey)return;lobbyKey=key;
-  const L=$('lbList');L.innerHTML='';
-  for(const p of list){
-    const row=document.createElement('div');row.className='pl';
-    const n=document.createElement('b');n.textContent=cleanName(p.presence.n)+(p.peer===me?' (you)':'')+(host&&p.peer===host.peer?' · host':'');
-    const t=document.createElement('span');const tp=p.presence.tp;t.className='tag '+(tp==='any'?'':tp);t.textContent=tp==='any'?'Any team':tp==='red'?'Red':'Blue';
-    const r=document.createElement('span');r.className=p.presence.rd?'rd':'nr';r.textContent=p.presence.rd?'Ready':'Not ready';
-    row.appendChild(n);row.appendChild(t);row.appendChild(r);L.appendChild(row);
-  }
-  const {sl,nm}=assignSlots(list),S2=$('lbSlots');S2.innerHTML='';
-  for(const [ti,tn] of [[0,'Red · offense'],[1,'Blue · defense']]){
-    const col=document.createElement('div');const h=document.createElement('h3');h.textContent=tn;h.style.color=ti?'var(--blue)':'var(--red)';col.appendChild(h);
-    for(let i=0;i<4;i++){const k=ti*4+i,d=document.createElement('div');d.className='p slot'+(sl[k]?'':' ai');
-      const a=document.createElement('span');a.className='g';a.textContent=String(i+1);const b=document.createElement('span');b.textContent=sl[k]?nm[k]:'AI · '+NAMES[ti?'blue
+    iAmHost?(allReady?'Eve
