@@ -96,7 +96,7 @@ textarea{resize:vertical;min-height:76px;display:block}
 // Both phones meet on a topic named after the room code, on several free public relays at once,
 // so one relay being down doesn't stop the game. Every message carries the sender's whole current state.
 window.OverlapNet = (() => {
-  const RELAYS = window.OVERLAP_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const RELAYS = window.OVERLAP_RELAYS || ['wss://mqtt.eclipseprojects.io/mqtt', { url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' }, 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
   const enc = new TextEncoder(), dec = new TextDecoder(), rnd = () => Math.random().toString(36).slice(2, 12);
   const peer = 'p' + rnd(), others = new Map(), fns = [];
   let code = '', mine = {}, seq = Date.now(), lastSent = 0, links = [], sendT = 0, fireT = 0;
@@ -106,7 +106,8 @@ window.OverlapNet = (() => {
   const packet = (type, body) => new Uint8Array([type, ...len(body.length), ...body]);
   const base = () => `overlap-trivia-v1/${code}/`;
 
-  function link(url) {
+  function link(r) {
+    const url = r.url || r, auth = r.user ? [...str(r.user), ...str(r.pass)] : [];
     const l = { up: false, ws: null, wait: 800, dead: false, t: 0 };
     const open = () => {
       if (l.dead) return;
@@ -114,7 +115,7 @@ window.OverlapNet = (() => {
       const again = () => { if (l.ws !== ws) return; l.ws = null; if (l.up) { l.up = false; fire(); } clearTimeout(l.t); if (!l.dead) l.t = setTimeout(open, l.wait = Math.min(l.wait * 1.6, 8000)); };
       try { ws = new WebSocket(url, 'mqtt'); } catch { l.t = setTimeout(open, 8000); return; }
       l.ws = ws; ws.binaryType = 'arraybuffer'; l.seen = Date.now();
-      ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('ovl' + rnd() + rnd())]));
+      ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, auth.length ? 0xC2 : 2, 0, 30, ...str('ovl' + rnd() + rnd()), ...auth]));
       ws.onclose = again; ws.onerror = () => { try { ws.close(); } catch {} };
       ws.onmessage = e => {
         l.seen = Date.now();
@@ -312,7 +313,7 @@ let S = null, H = null;                // S public state, H host-only secrets
 let I = blank(0), joinId = null, gotAt = 0, guestHere = false;
 let prof = store.get('prof', { name: '', face: 0 });
 let opt = store.get('opt', { rounds: 9, level: 'classic', pack: 'mix' });
-let raw = null, joinAt = 0, note = '';
+let raw = null, joinAt = 0, hostAt = 0, note = '';
 let pack = store.get('pack', null), packBusy = false, packMsg = '';
 let sound = store.get('sound', true);
 if (!pack) opt.pack = 'mix';
@@ -444,7 +445,7 @@ function phase(ph) { S.ph = ph; S.rid++; I = blank(S.rid); H.seen = { h: {}, g: 
 function host(isLocal) {
   local = isLocal; me = 'h'; guestHere = isLocal;
   S = { id: NET ? newCode() : Math.random().toString(36).slice(2, 8), rid: Date.now() % 1e6, ph: 'lobby', nm: [prof.name || (isLocal ? 'Player 1' : 'Host'), isLocal ? 'Player 2' : ''], fc: [prof.face, 1], gp: '', set: { ...opt } };
-  H = { seen: { h: {}, g: {} } }; I = blank(S.rid); if (NET && !isLocal) NET.enter(S.id); pub(); render();
+  H = { seen: { h: {}, g: {} } }; I = blank(S.rid); if (NET && !isLocal) { hostAt = Date.now(); NET.enter(S.id); setTimeout(render, 12200); } pub(); render();
 }
 function start() {
   const L = LEVELS[opt.level];
@@ -633,7 +634,7 @@ function lobby() {
   ${opt.pack === 'own' ? `<div class="panel">${pack ? `<p><b>Ready:</b> ${esc(pack.name)}</p>` : ''}${sample ? `<label for="topic">What should Claude write about?</label><textarea id="topic" maxlength="200" placeholder="90s hip-hop, horror movies, space"></textarea>${B('make', packBusy ? 'Writing questions…' : pack ? 'Make a new pack' : 'Make the pack', 'go', packBusy ? 'disabled' : '')}<p class="small">Uses your Claude plan. AI questions can be wrong now and then.</p>` : NET ? `<label for="paste">Paste a pack</label><textarea id="paste" placeholder="Pack text"></textarea>${B('paste', 'Use this pack', 'go')}<p class="small">Make packs on any topic in the Claude version of Overlap, then tap Copy pack there.</p>` : '<p>Claude can\'t write packs in this view.</p>'}${sample && pack && !packBusy ? B('copy', 'Copy pack for the online version') : ''}${packMsg ? `<p role="status">${esc(packMsg)}</p>` : ''}</div>` : ''}`);
   put('foot', B('start', both ? 'Start the game' : 'Start when they join', 'go', both && !(opt.pack === 'own' && !pack) && !packBusy ? '' : 'disabled'));
 }
-const invite = () => `<div class="panel center"><p>Room code</p><p class="num big" id="code">${esc(S.id)}</p>${gameLink() ? B('share', 'Send the link', 'go') : ''}<p role="status">${esc(note) || (NET.up() ? 'Keep this screen open while they join.' : 'Connecting to the live relay…')}</p></div>`;
+const invite = () => `<div class="panel center"><p>Room code</p><p class="num big" id="code">${esc(S.id)}</p>${gameLink() ? B('share', 'Send the link', 'go') : ''}<p role="status">${esc(note) || (NET.up() ? 'Keep this screen open while they join.' : Date.now() - hostAt > 12000 ? "Can't reach the live relay from this network. Try switching between Wi-Fi and mobile data." : 'Connecting to the live relay…')}</p></div>`;
 async function share() {
   const url = gameLink();
   try { if (navigator.share) return await navigator.share({ title: 'Overlap', text: `Play Overlap with me. Room code ${S.id}`, url }); } catch (e) { if (e?.name === 'AbortError') return; }
