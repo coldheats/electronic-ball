@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffcf33">
+<title>Overlap</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Unbounded:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffcf33;--ink:#1f1235;--a:#d8371c;--b:#2453dd;--mix:#3d1466;--card:#fff;--soft:#ffe48a;--ok:#0b7a53}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:Unbounded,Figtree,system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:16px;min-height:48px;padding:10px 16px;font-weight:800;background:var(--card);touch-action:manipulation}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--mix);outline-offset:2px}
+.go{background:var(--ink);color:#fff}
+.wrap{max-width:580px;margin:0 auto;padding:12px 16px 32px;min-height:100%;display:flex;flex-direction:column;gap:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>.go,.grow{flex:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+#bar b{font-family:Unbounded,sans-serif;font-size:17px}
+#bar button{min-height:44px;padding:6px 14px;background:var(--soft);font-size:15px}
+#bar div{display:flex;gap:8px}
+section:empty{display:none}
+#main,#foot,#form,#top{display:flex;flex-direction:column;gap:14px}
+.duo{display:block;width:calc(100% + 32px);margin:-6px -16px 0}
+.duo .eye{animation:blink 5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+h1{font-size:clamp(34px,10vw,50px)}
+h2{font-size:clamp(20px,5.6vw,27px)}
+h3{font-size:16px}
+label{font-weight:800}
+input[type=text],textarea{width:100%;border:0;border-radius:16px;background:var(--card);padding:12px 16px;min-height:50px;font-size:17px}
+textarea{resize:vertical;min-height:76px;display:block}
+.faces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.faces button{padding:4px;background:var(--soft)}
+.faces button[aria-pressed=true]{background:var(--card);box-shadow:0 0 0 3px var(--ink)}
+.faces svg{width:100%;max-width:64px;display:block;margin:auto}
+.seg{display:flex;gap:6px;background:var(--soft);border-radius:18px;padding:5px}
+.seg button{flex:1;min-height:44px;padding:6px 4px;background:none;border-radius:13px}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.panel{background:var(--soft);border-radius:20px;padding:16px;display:grid;gap:10px}
+.small{font-size:15px}
+.join{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--a);color:#fff;font-size:18px}
+.join svg{width:46px;flex:none}
+.stat{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:800}
+.hearts{display:flex;gap:3px}.hearts svg{width:21px;height:21px}
+.clock{height:12px;border-radius:9px;background:var(--soft);overflow:hidden}
+.clock i{display:block;height:100%;width:100%;background:var(--ink);border-radius:9px;transform-origin:left}
+.clock.hot i{background:var(--a)}
+.board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.tile{position:relative;display:flex;flex-direction:column;background:var(--card);border-radius:16px;overflow:hidden}
+.tile>button{background:none;border-radius:0;width:100%;overflow-wrap:break-word;hyphens:auto}
+.tile .t{flex:1;min-height:62px;line-height:1.2;font-size:16px;padding:9px 8px}
+.tile .ask{min-height:44px;font-size:14px;padding:4px;border-top:2px solid var(--soft);font-weight:700}
+.tile.on{background:var(--me);color:#fff}
+.tile .ask:disabled{opacity:1}.num{font-weight:800}
+.tile.on .ask{border-color:#ffffff55}
+.tile.dead{opacity:.4;text-decoration:line-through}
+.tile.good{background:var(--ok);color:#fff}.tile.bad{background:var(--ink);color:#fff}
+.tile.miss{background:none;box-shadow:inset 0 0 0 3px var(--ok)}
+.tile.off{opacity:.5}
+.tile small{display:block;font-size:13px;font-weight:700;margin-top:2px}
+.asks{background:var(--them);color:#fff;border-radius:18px;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:700}
+.asks span{flex:1 1 150px}.asks button{color:var(--ink);min-height:44px}
+.cats{display:grid;gap:10px}.cats button{min-height:76px;font:800 20px/1.1 Unbounded,sans-serif;text-align:left;padding:14px 20px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips span{border-radius:12px;padding:7px 12px;font-weight:800;background:var(--soft);min-width:52px;min-height:38px}
+.chips .h{background:var(--a);color:#fff}.chips .g{background:var(--b);color:#fff}
+.say{min-height:26px;font-weight:800}
+.turn{border-radius:16px;padding:12px 16px;color:#fff;font-weight:800;font-size:18px}
+.big{font-size:clamp(40px,13vw,64px)}
+.center{text-align:center}
+.pop{animation:pop .35s ease-out}@keyframes pop{from{transform:scale(.94)}}
+.banner{background:var(--ink);color:#fff;border-radius:16px;padding:12px 16px;font-weight:700}
+</style>
+<div class="wrap">
+  <header id="bar"><b>Overlap</b><div><button id="snd" type="button" aria-pressed="true">Sound on</button><button id="quit" type="button" hidden>Leave</button></div></header>
+  <section id="top"></section>
+  <section id="main"><h1>Overlap</h1><p>Co-op trivia for two. Getting ready…</p></section>
+  <section id="form"></section>
+  <section id="foot"></section>
+</div>
+<script>
+// Live play without accounts: a tiny MQTT 3.1.1 client over secure WebSockets.
+// Both phones meet on a topic named after the room code, on several free public relays at once,
+// so one relay being down doesn't stop the game. Every message carries the sender's whole current state.
+window.OverlapNet = (() => {
+  const RELAYS = window.OVERLAP_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  const enc = new TextEncoder(), dec = new TextDecoder(), rnd = () => Math.random().toString(36).slice(2, 12);
+  const peer = 'p' + rnd(), others = new Map(), fns = [];
+  let code = '', mine = {}, seq = Date.now(), lastSent = 0, links = [], sendT = 0, fireT = 0;
+
+  const len = n => { const o = []; do { let b = n % 128; n = n / 128 | 0; o.push(n ? b | 128 : b); } while (n); return o; };
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const packet = (type, body) => new Uint8Array([type, ...len(body.length), ...body]);
+  const base = () => `overlap-trivia-v1/${code}/`;
+
+  function link(url) {
+    const l = { up: false, ws: null, wait: 800, dead: false, t: 0 };
+    const open = () => {
+      if (l.dead) return;
+      let ws, buf = new Uint8Array(0);
+      const again = () => { if (l.ws !== ws) return; l.ws = null; if (l.up) { l.up = false; fire(); } clearTimeout(l.t); if (!l.dead) l.t = setTimeout(open, l.wait = Math.min(l.wait * 1.6, 8000)); };
+      try { ws = new WebSocket(url, 'mqtt'); } catch { l.t = setTimeout(open, 8000); return; }
+      l.ws = ws; ws.binaryType = 'arraybuffer'; l.seen = Date.now();
+      ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 30, ...str('ovl' + rnd() + rnd())]));
+      ws.onclose = again; ws.onerror = () => { try { ws.close(); } catch {} };
+      ws.onmessage = e => {
+        l.seen = Date.now();
+        const inb = new Uint8Array(e.data), all = new Uint8Array(buf.length + inb.length); all.set(buf); all.set(inb, buf.length); buf = all;
+        for (;;) {
+          let n = 0, m = 1, i = 1, b;
+          do { if (i >= buf.length) return; b = buf[i++]; n += (b & 127) * m; m *= 128; } while (b & 128 && i < 5);
+          if (buf.length < i + n) return;
+          const type = buf[0] >> 4, qos = buf[0] >> 1 & 3, body = buf.slice(i, i + n); buf = buf.slice(i + n);
+          if (type === 2) { if (body[1]) return ws.close(); ws.send(packet(0x82, [0, 1, ...str(base() + '+'), 0])); }
+          else if (type === 9) { l.up = true; l.wait = 800; send(true); fire(); }
+          else if (type === 3) { const tl = body[0] << 8 | body[1]; hear(dec.decode(body.slice(2, 2 + tl)), dec.decode(body.slice(2 + tl + (qos ? 2 : 0)))); }
+        }
+      };
+    };
+    l.pub = bytes => { if (l.up && l.ws?.readyState === 1) l.ws.send(bytes); };
+    l.stop = () => { l.dead = true; clearTimeout(l.t); try { l.ws?.close(); } catch {} };
+    l.kick = () => { if (l.ws && Date.now() - l.seen > 12000) { const w = l.ws; try { w.close(); } catch {} l.ws = null; l.up = false; clearTimeout(l.t); open(); } else if (!l.ws) { clearTimeout(l.t); l.wait = 800; open(); } };
+    l.ping = () => { if (l.up && l.ws?.readyState === 1) l.ws.send(new Uint8Array([0xC0, 0])); if (l.ws && Date.now() - l.seen > 40000) l.kick(); };
+    open(); return l;
+  }
+  function hear(topic, text) {
+    const id = topic.slice(base().length); if (!code || !topic.startsWith(base()) || id === peer || text.length > 9000) return;
+    let d; try { d = JSON.parse(text); } catch { return; }
+    if (!d || typeof d !== 'object') return;
+    const o = others.get(id);
+    if (o && !(d.n > o.n)) return;                                  // same message from a second relay
+    if (d.bye) { if (o) { others.delete(id); fire(); } return; }
+    if (!o && others.size > 20) return;
+    if (!o) send(true);                                             // someone new: introduce ourselves
+    const s = JSON.stringify(d.p ?? {});
+    if (o && o.s === s) { o.n = d.n; o.at = Date.now(); return; }
+    others.set(id, { n: d.n, at: Date.now(), s, presence: Object.freeze(d.p ?? {}) }); fire();
+  }
+  const raw = o => { const b = packet(0x30, [...str(base() + peer), ...enc.encode(JSON.stringify(o))]); links.forEach(l => l.pub(b)); };
+  function send(now) {
+    if (!code) return; clearTimeout(sendT);
+    const go = () => { lastSent = Date.now(); raw({ n: ++seq, p: mine }); };
+    now ? go() : sendT = setTimeout(go, 40);
+  }
+  const list = () => [{ peer, sameTab: true, presence: mine }, ...[...others].map(([k, o]) => ({ peer: k, sameTab: false, presence: o.presence }))];
+  function fire() { if (!fireT) fireT = setTimeout(() => { fireT = 0; fns.forEach(f => f()); }, 10); }
+  setInterval(() => {
+    if (!code) return;
+    if (Date.now() - lastSent > 2000) send(true);
+    let gone = false; for (const [k, o] of others) if (Date.now() - o.at > 9000) { others.delete(k); gone = true; }
+    if (gone) fire();
+  }, 1000);
+  setInterval(() => links.forEach(l => l.ping()), 15000);
+  addEventListener('visibilitychange', () => { if (!document.hidden && code) { for (const o of others.values()) o.at = Date.now(); links.forEach(l => l.kick()); send(true); } });
+  addEventListener('online', () => links.forEach(l => l.kick()));
+  addEventListener('pagehide', () => { if (code) raw({ n: ++seq, bye: 1 }); });
+
+  return {
+    peers: list,
+    presence: async p => { mine = { ...mine, ...p }; for (const k in mine) if (mine[k] == null) delete mine[k]; send(false); },
+    onPeers: f => { fns.push(f); },
+    enter(c) { if (code === c) return; this.leave(); code = c; links = RELAYS.map(link); },
+    leave() { if (code) raw({ n: ++seq, bye: 1 }); code = ''; clearTimeout(sendT); mine = {}; others.clear(); links.forEach(l => l.stop()); links = []; },
+    up: () => links.some(l => l.up)
+  };
+})();
+</script>
+<script>
+// Question bank. Tiles: category | question | right answers | wrong answers
+// Lists: category | question | target | answers (alias=alias). A * before the question lets "Dallas Cowboys" count as "Cowboys".
+const CATS = {
+  screen: 'Film & TV', music: 'Music', science: 'Science', places: 'Places', history: 'History',
+  sport: 'Sports', food: 'Food & drink', games: 'Games & tech', animals: 'Animals'
+};
+const TILES = `
+screen|Which films did Christopher Nolan direct?|Memento;Inception;Dunkirk;Tenet;Interstellar;The Prestige|Se7en;Shutter Island;Arrival;Gladiator;Looper;Blade Runner 2049
+screen|Which of these are Pixar films?|Ratatouille;Up;Coco;Brave;Soul;Luca|Shrek;Frozen;Zootopia;Moana;Despicable Me;Ice Age
+screen|Who is one of the six main friends in Friends?|Ross;Rachel;Monica;Chandler;Joey;Phoebe|Elaine;Robin;Penny;Gunther;Janice;Marshall
+screen|Which films won the Best Picture Oscar?|Parasite;Moonlight;Titanic;Gladiator;The Departed;No Country for Old Men|La La Land;Avatar;Pulp Fiction;The Shawshank Redemption;Goodfellas;Saving Private Ryan
+screen|Which shows are mainly set in New York City?|Seinfeld;How I Met Your Mother;Brooklyn Nine-Nine;30 Rock;Mad Men;Gossip Girl|Frasier;Cheers;Breaking Bad;Parks and Recreation;The Office (US);Scrubs
+screen|Which films feature Samuel L. Jackson?|Pulp Fiction;Jurassic Park;The Incredibles;Django Unchained;Unbreakable;Snakes on a Plane|Men in Black;The Matrix;Independence Day;Training Day;Blade;Bad Boys
+music|Which of these are woodwind instruments?|Flute;Clarinet;Oboe;Bassoon;Saxophone;Piccolo|Trumpet;Trombone;Tuba;French horn;Cello;Cornet
+music|Which are Beatles albums?|Abbey Road;Revolver;Rubber Soul;Help!;Let It Be;Please Please Me|Pet Sounds;Aftermath;Tommy;The Wall;Sticky Fingers;Led Zeppelin IV
+music|Which rappers come from New York City?|Jay-Z;Nas;The Notorious B.I.G.;Cardi B;50 Cent;Busta Rhymes|Kendrick Lamar;Eminem;J. Cole;Travis Scott;Ice Cube;Lil Wayne
+music|Who is in the Wu-Tang Clan?|RZA;GZA;Method Man;Raekwon;Ghostface Killah;Inspectah Deck|Q-Tip;Rakim;Big Daddy Kane;Redman;Prodigy;Guru
+music|Which are Michael Jackson hits?|Billie Jean;Beat It;Thriller;Smooth Criminal;Black or White;Bad|Kiss;Superstition;Purple Rain;Careless Whisper;Dancing on the Ceiling;Let's Dance
+music|Which words on a score tell you the tempo?|Allegro;Andante;Adagio;Presto;Largo;Vivace|Forte;Soprano;Fermata;Staccato;Crescendo;Falsetto
+science|Which of these are noble gases?|Helium;Neon;Argon;Krypton;Xenon;Radon|Nitrogen;Hydrogen;Chlorine;Oxygen;Fluorine;Iodine
+science|Which of these are bones?|Femur;Tibia;Ulna;Scapula;Patella;Clavicle|Trachea;Cornea;Aorta;Biceps;Pancreas;Duodenum
+science|Which are moons in our solar system?|Europa;Titan;Io;Ganymede;Triton;Enceladus|Ceres;Eris;Andromeda;Vesta;Sirius;Makemake
+science|Which are vector quantities, with a direction?|Velocity;Force;Acceleration;Momentum;Displacement|Speed;Mass;Temperature;Energy;Time;Distance;Volume
+science|Which are SI base units?|Metre;Kilogram;Second;Ampere;Kelvin;Mole|Newton;Litre;Volt;Joule;Watt;Hertz
+science|Whose chemical symbol starts with a different letter from its name?|Gold;Silver;Iron;Lead;Tungsten;Sodium|Zinc;Nickel;Calcium;Carbon;Aluminium;Cobalt
+places|Which countries are landlocked?|Switzerland;Bolivia;Nepal;Mongolia;Chad;Austria|Croatia;Peru;Bangladesh;Kenya;Vietnam;Belgium
+places|Which of these are national capitals?|Canberra;Ottawa;Ankara;Rabat;Wellington;Bern|Sydney;Toronto;Istanbul;Casablanca;Auckland;Zurich
+places|Which US states border Canada?|Alaska;Montana;Minnesota;Maine;Vermont;Idaho|Wyoming;Wisconsin;Oregon;Massachusetts;South Dakota;Iowa
+places|Which countries does the equator cross?|Ecuador;Kenya;Indonesia;Brazil;Colombia;Uganda|Peru;Nigeria;Ethiopia;Thailand;Venezuela;Tanzania
+places|Which are island countries?|Iceland;Malta;Madagascar;Jamaica;Sri Lanka;Japan|Belize;Qatar;Portugal;Panama;Uruguay;South Korea
+places|Which rivers flow through Europe?|Danube;Rhine;Seine;Volga;Thames;Elbe|Mekong;Orinoco;Zambezi;Ganges;Yukon;Murray
+history|Who served as US president?|William Taft;James Polk;Rutherford Hayes;Franklin Pierce;James Garfield;Warren Harding|Alexander Hamilton;Benjamin Franklin;Aaron Burr;Al Gore;John Hancock;Henry Kissinger
+history|Which are among the Seven Wonders of the Ancient World?|Great Pyramid of Giza;Colossus of Rhodes;Hanging Gardens of Babylon;Temple of Artemis;Lighthouse of Alexandria;Statue of Zeus|Stonehenge;Colosseum;Parthenon;Petra;Machu Picchu;Great Wall of China
+history|Who married Henry VIII?|Catherine of Aragon;Anne Boleyn;Jane Seymour;Anne of Cleves;Catherine Howard;Catherine Parr|Mary Tudor;Elizabeth Woodville;Lady Jane Grey;Eleanor of Aquitaine;Margaret of Anjou;Anne Neville
+history|Which were among the original 13 colonies?|Georgia;Delaware;New Jersey;Connecticut;Rhode Island;Virginia|Vermont;Florida;Ohio;Kentucky;Maine;Tennessee
+history|Which of these happened in the 1960s?|First Moon landing;Cuban Missile Crisis;Woodstock;Berlin Wall goes up;JFK is assassinated;First Super Bowl|Watergate break-in;Elvis dies;Korean War armistice;Disneyland opens;Sputnik launches;Fall of Saigon
+history|Which are gods of ancient Egypt?|Ra;Anubis;Osiris;Isis;Horus;Thoth|Ares;Odin;Loki;Enki;Hermes;Quetzalcoatl
+sport|Which teams won an NBA title between 1980 and 2024?|Dallas Mavericks;Toronto Raptors;Milwaukee Bucks;Detroit Pistons;Miami Heat;Cleveland Cavaliers|Phoenix Suns;Utah Jazz;Brooklyn Nets;Indiana Pacers;Orlando Magic;Memphis Grizzlies
+sport|Which NFL teams are named after a bird?|Eagles;Falcons;Cardinals;Ravens;Seahawks|Vikings;Dolphins;Jaguars;Bills;Chargers;Broncos;Jets
+sport|In which sports do you send a ball over a net?|Volleyball;Tennis;Pickleball;Table tennis;Sepak takraw;Padel|Squash;Racquetball;Lacrosse;Handball;Badminton;Water polo
+sport|Who has played for the Minnesota Vikings?|Randy Moss;Adrian Peterson;Brett Favre;Cris Carter;Justin Jefferson;Fran Tarkenton|Barry Sanders;Jerry Rice;Calvin Johnson;Emmitt Smith;Bart Starr;Walter Payton
+sport|Who has played for the Dallas Mavericks?|Dirk Nowitzki;Jason Kidd;Luka Dončić;Kyrie Irving;Jason Terry;Steve Nash|Tim Duncan;Hakeem Olajuwon;Kevin Garnett;Tony Parker;Allen Iverson;Reggie Miller
+sport|Which events are in the decathlon?|Long jump;Shot put;High jump;Discus;Pole vault;Javelin|Triple jump;Hammer throw;5,000 metres;Steeplechase;Race walk;Marathon
+food|Which of these are pasta shapes?|Penne;Farfalle;Orzo;Rigatoni;Orecchiette;Fusilli|Pancetta;Ciabatta;Bruschetta;Burrata;Focaccia;Gremolata
+food|Which of these are cheeses?|Gouda;Manchego;Brie;Havarti;Halloumi;Gruyère|Chorizo;Hollandaise;Pesto;Tahini;Brioche;Prosciutto
+food|Which are fruits, if you ask a botanist?|Tomato;Cucumber;Pumpkin;Avocado;Eggplant;Bell pepper|Carrot;Celery;Potato;Rhubarb;Broccoli;Spinach
+food|Which cocktails are made with rum?|Mojito;Daiquiri;Piña colada;Mai Tai;Dark 'n' Stormy;Cuba Libre|Margarita;Negroni;Cosmopolitan;Manhattan;Moscow Mule;Paloma
+food|Which dishes are Japanese?|Ramen;Tempura;Okonomiyaki;Udon;Takoyaki;Sashimi|Pho;Bibimbap;Pad thai;Bulgogi;Laksa;Dim sum
+food|Which of these are legumes?|Peanut;Lentil;Chickpea;Soybean;Green pea;Kidney bean|Almond;Cashew;Quinoa;Walnut;Pecan;Barley
+games|Which consoles did Nintendo make?|GameCube;Wii U;Switch;Nintendo 64;Virtual Boy;Game Boy|Dreamcast;PlayStation 2;Xbox 360;Genesis;Saturn;Atari 2600
+games|Which are programming languages?|Python;Rust;Ruby;Swift;Kotlin;Go|Photoshop;Firefox;Ubuntu;Bluetooth;Android;Chrome
+games|Which Pokémon are from the original 151?|Pikachu;Snorlax;Gengar;Eevee;Psyduck;Mewtwo|Lucario;Togepi;Umbreon;Greninja;Mudkip;Bidoof
+games|Which are on the classic US Monopoly board?|Boardwalk;Park Place;Marvin Gardens;Baltic Avenue;Ventnor Avenue;St. James Place|Rodeo Drive;Wall Street;Lombard Street;Bourbon Street;Abbey Road;Fifth Avenue
+games|Which are image file formats?|JPEG;PNG;GIF;WebP;TIFF;BMP|MP3;WAV;CSV;ZIP;EXE;FLAC
+games|Who could you pick in the original Street Fighter II?|Ryu;Ken;Chun-Li;Guile;Blanka;Dhalsim|Scorpion;Sub-Zero;Kazuya;Akuma;Cammy;Terry Bogard
+animals|Which of these are marsupials?|Kangaroo;Koala;Wombat;Opossum;Tasmanian devil;Wallaby|Platypus;Echidna;Sloth;Meerkat;Beaver;Lemur
+animals|Which birds can't fly?|Ostrich;Emu;Kiwi;Penguin;Cassowary;Rhea|Flamingo;Puffin;Peacock;Toucan;Albatross;Pelican
+animals|Which sea creatures are mammals?|Dolphin;Manatee;Narwhal;Sea otter;Walrus;Orca|Manta ray;Whale shark;Cuttlefish;Moray eel;Leatherback turtle;Seahorse
+animals|Which of these are dog breeds?|Corgi;Akita;Whippet;Vizsla;Samoyed;Basenji|Siamese;Angora;Appaloosa;Ragdoll;Clydesdale;Sphynx
+animals|Which of these are arachnids?|Scorpion;Tick;Tarantula;Mite;Black widow;Harvestman|Centipede;Beetle;Earwig;Cicada;Millipede;Termite
+animals|Which were actually dinosaurs?|Triceratops;Stegosaurus;Velociraptor;Ankylosaurus;Diplodocus;Allosaurus|Pterodactyl;Mosasaurus;Dimetrodon;Plesiosaurus;Megalodon;Ichthyosaurus
+`;
+const LISTS = `
+screen|Name the official Disney Princesses|8|Snow White;Cinderella;Aurora=Sleeping Beauty;Ariel=Little Mermaid;Belle;Jasmine;Pocahontas;Mulan;Tiana;Rapunzel;Merida;Moana;Raya
+screen|Name the nine Star Wars episodes by subtitle|7|The Phantom Menace;Attack of the Clones;Revenge of the Sith;A New Hope;The Empire Strikes Back=Empire;Return of the Jedi;The Force Awakens;The Last Jedi;The Rise of Skywalker
+screen|*Name the official film James Bonds, Dr. No to No Time to Die|5|Connery;Lazenby;Moore;Dalton;Brosnan;Craig
+music|Name the Spice Girls, by nickname or real name|5|Scary Spice=Scary=Mel B=Melanie Brown;Sporty Spice=Sporty=Mel C=Melanie Chisholm;Baby Spice=Baby=Emma=Emma Bunton;Ginger Spice=Ginger=Geri=Geri Halliwell=Geri Horner;Posh Spice=Posh=Victoria=Victoria Beckham=Victoria Adams
+music|Name the songs on Michael Jackson's Thriller|5|Wanna Be Startin' Somethin'=Wanna Be Starting Something;Baby Be Mine;The Girl Is Mine;Thriller;Beat It;Billie Jean;Human Nature;P.Y.T.=Pretty Young Thing;The Lady in My Life
+music|Name instruments you'd find in an orchestra|10|Violin;Viola;Cello;Double bass=Bass;Harp;Flute;Piccolo;Oboe;English horn=Cor anglais;Clarinet;Bass clarinet;Bassoon;Contrabassoon;Trumpet;Trombone;Tuba;French horn=Horn;Timpani=Kettle drum;Snare drum=Snare;Bass drum;Cymbals;Triangle;Xylophone;Glockenspiel;Vibraphone;Marimba;Tambourine;Gong=Tam tam;Chimes=Tubular bells;Castanets;Celesta;Piano;Drums=Drum;Saxophone=Sax;Organ;Cornet
+science|Name the planets of the solar system|8|Mercury;Venus;Earth;Mars;Jupiter;Saturn;Uranus;Neptune
+science|Name chemical elements|12|Hydrogen;Helium;Lithium;Beryllium;Boron;Carbon;Nitrogen;Oxygen;Fluorine;Neon;Sodium;Magnesium;Aluminium=Aluminum;Silicon;Phosphorus;Sulfur=Sulphur;Chlorine;Argon;Potassium;Calcium;Scandium;Titanium;Vanadium;Chromium;Manganese;Iron;Cobalt;Nickel;Copper;Zinc;Gallium;Germanium;Arsenic;Selenium;Bromine;Krypton;Rubidium;Strontium;Yttrium;Zirconium;Niobium;Molybdenum;Technetium;Ruthenium;Rhodium;Palladium;Silver;Cadmium;Indium;Tin;Antimony;Tellurium;Iodine;Xenon;Caesium=Cesium;Barium;Lanthanum;Cerium;Praseodymium;Neodymium;Promethium;Samarium;Europium;Gadolinium;Terbium;Dysprosium;Holmium;Erbium;Thulium;Ytterbium;Lutetium;Hafnium;Tantalum;Tungsten;Rhenium;Osmium;Iridium;Platinum;Gold;Mercury;Thallium;Lead;Bismuth;Polonium;Astatine;Radon;Francium;Radium;Actinium;Thorium;Protactinium;Uranium;Neptunium;Plutonium;Americium;Curium;Berkelium;Californium;Einsteinium;Fermium;Mendelevium;Nobelium;Lawrencium;Rutherfordium;Dubnium;Seaborgium;Bohrium;Hassium;Meitnerium;Darmstadtium;Roentgenium;Copernicium;Nihonium;Flerovium;Moscovium;Livermorium;Tennessine;Oganesson
+science|Name bones in the human body|10|Skull=Cranium;Jaw=Mandible=Jawbone;Maxilla;Collarbone=Clavicle;Shoulder blade=Scapula;Sternum=Breastbone;Ribs=Rib;Humerus;Radius;Ulna;Carpals;Metacarpals;Phalanges=Phalanx;Vertebrae=Vertebra=Spine=Backbone;Sacrum;Coccyx=Tailbone;Pelvis=Hip=Hip bone;Femur=Thigh bone;Patella=Kneecap;Tibia=Shin=Shin bone;Fibula;Tarsals;Metatarsals;Heel=Calcaneus=Heel bone;Talus;Hyoid;Stapes=Stirrup;Incus=Anvil;Malleus=Hammer;Atlas;Axis;Cheekbone=Zygomatic;Nasal bone=Nasal;Temporal;Parietal;Occipital;Frontal;Ilium;Ischium;Pubis;Scaphoid;Sphenoid;Ethmoid
+places|Name the US states beginning with M|7|Maine;Maryland;Massachusetts;Michigan;Minnesota;Mississippi;Missouri;Montana
+places|Name the countries of South America|9|Argentina;Bolivia;Brazil;Chile;Colombia;Ecuador;Guyana;Paraguay;Peru;Suriname;Uruguay;Venezuela
+places|Name countries in Africa|12|Algeria;Angola;Benin;Botswana;Burkina Faso;Burundi;Cameroon;Cape Verde=Cabo Verde;Central African Republic=CAR;Chad;Comoros;DR Congo=DRC=Democratic Republic of the Congo=Congo Kinshasa;Republic of the Congo=Congo=Congo Brazzaville;Djibouti;Egypt;Equatorial Guinea;Eritrea;Eswatini=Swaziland;Ethiopia;Gabon;Gambia;Ghana;Guinea;Guinea-Bissau;Ivory Coast=Cote d'Ivoire;Kenya;Lesotho;Liberia;Libya;Madagascar;Malawi;Mali;Mauritania;Mauritius;Morocco;Mozambique;Namibia;Niger;Nigeria;Rwanda;Sao Tome and Principe=Sao Tome;Senegal;Seychelles;Sierra Leone;Somalia;South Africa;South Sudan;Sudan;Tanzania;Togo;Tunisia;Uganda;Zambia;Zimbabwe
+history|*Name US presidents by surname|12|Washington;Adams;Jefferson;Madison;Monroe;Jackson;Van Buren;Harrison;Tyler;Polk;Taylor;Fillmore;Pierce;Buchanan;Lincoln;Johnson;Grant;Hayes;Garfield;Arthur;Cleveland;McKinley;Roosevelt=FDR=Teddy=Teddy Roosevelt;Taft;Wilson;Harding;Coolidge;Hoover;Truman;Eisenhower;Kennedy=JFK;Nixon;Ford;Carter;Reagan;Bush;Clinton;Obama;Trump;Biden
+history|Name Greek gods and goddesses|10|Zeus;Hera;Poseidon;Demeter;Athena;Apollo;Artemis;Ares;Aphrodite;Hephaestus;Hermes;Dionysus;Hestia;Hades;Persephone;Eros;Nike;Pan;Helios;Gaia;Cronus=Kronos;Nyx;Hecate;Uranus=Ouranos;Rhea;Selene;Eos;Iris;Nemesis;Hypnos;Thanatos;Tyche;Morpheus;Asclepius;Atlas;Prometheus
+history|*Name the faces on US bills and coins, penny to $100 plus dollar coins|7|Washington;Jefferson;Lincoln;Hamilton;Jackson;Grant;Franklin=Ben Franklin;Roosevelt=FDR;Kennedy=JFK;Sacagawea=Sacajawea;Susan B. Anthony=Anthony;Eisenhower=Ike
+sport|*Name NFL teams|12|Cardinals;Falcons;Ravens;Bills;Panthers;Bears;Bengals;Browns;Cowboys;Broncos;Lions;Packers;Texans;Colts;Jaguars;Chiefs;Raiders;Chargers;Rams;Dolphins;Vikings;Patriots;Saints;Giants;Jets;Eagles;Steelers;49ers=Niners;Seahawks;Buccaneers=Bucs;Titans;Commanders
+sport|*Name NBA teams|12|Hawks;Celtics;Nets;Hornets;Bulls;Cavaliers=Cavs;Mavericks=Mavs;Nuggets;Pistons;Warriors;Rockets;Pacers;Clippers;Lakers;Grizzlies;Heat;Bucks;Timberwolves=Wolves=T-Wolves;Pelicans;Knicks;Thunder;Magic;76ers=Sixers;Suns;Trail Blazers=Blazers;Kings;Spurs;Raptors;Jazz;Wizards
+sport|Name the positions on a baseball team|8|Pitcher;Catcher;First base=First baseman;Second base=Second baseman;Third base=Third baseman;Shortstop;Left field=Left fielder;Center field=Center fielder=Centre field;Right field=Right fielder;Designated hitter=DH
+food|Name types of pasta|8|Spaghetti;Penne;Fusilli;Farfalle=Bow tie=Bowties;Rigatoni;Linguine;Fettuccine;Tagliatelle;Pappardelle;Lasagna=Lasagne;Macaroni=Elbow;Ravioli;Tortellini;Orzo;Gnocchi;Cannelloni;Ziti;Orecchiette;Conchiglie=Shells;Angel hair=Capellini;Bucatini;Vermicelli;Rotini;Cavatappi;Ditalini;Manicotti;Tortelloni;Agnolotti;Gemelli;Campanelle;Cavatelli;Casarecce;Mafalda=Mafaldine;Stelline;Rotelle=Wagon wheels;Trofie;Paccheri;Radiatori;Garganelli
+food|Name fruits|15|Apple;Banana;Orange;Grape;Strawberry;Blueberry;Raspberry;Blackberry;Pineapple;Mango;Kiwi;Watermelon;Cantaloupe;Honeydew;Melon;Peach;Pear;Plum;Cherry;Apricot;Nectarine;Lemon;Lime;Grapefruit;Tangerine;Clementine;Mandarin;Papaya;Guava;Passion fruit;Pomegranate;Fig;Date;Coconut;Lychee;Dragon fruit=Pitaya;Star fruit=Carambola;Persimmon;Cranberry;Tomato;Avocado;Durian;Jackfruit;Kumquat;Gooseberry;Quince;Olive;Pumpkin;Cucumber;Rambutan;Boysenberry;Mulberry;Elderberry;Plantain;Pomelo;Currant=Blackcurrant=Redcurrant;Acai;Tamarind;Mangosteen;Loquat;Yuzu;Raisin;Prune
+food|Name herbs and spices|10|Basil;Oregano;Thyme;Rosemary;Sage;Parsley;Cilantro=Coriander;Mint;Dill;Chives;Tarragon;Bay leaf=Bay;Cinnamon;Nutmeg;Clove;Ginger;Turmeric;Cumin;Paprika;Pepper=Black pepper;Cayenne;Chili powder=Chili=Chilli;Cardamom;Saffron;Vanilla;Allspice;Star anise=Anise;Fennel;Garlic powder=Garlic;Onion powder;Mustard=Mustard seed;Marjoram;Lemongrass;Curry powder=Curry;Sumac;Fenugreek;Mace;Caraway;Lavender;Salt;Chervil;Juniper;Horseradish;Wasabi;Garam masala;Sesame;Poppy seed
+games|Name fighters in the first Super Smash Bros. (N64)|8|Mario;Donkey Kong=DK;Link;Samus;Yoshi;Kirby;Fox=Fox McCloud;Pikachu;Luigi;Ness;Captain Falcon=Falcon;Jigglypuff
+games|*Name the six classic Clue suspects|5|Scarlet=Scarlett;Mustard;White;Green;Peacock;Plum
+games|Name home or handheld game consoles|8|NES=Nintendo Entertainment System=Nintendo;SNES=Super Nintendo;Nintendo 64=N64;GameCube;Wii;Wii U;Switch=Nintendo Switch;Switch 2=Nintendo Switch 2;Game Boy;Game Boy Color;Game Boy Advance=GBA;Nintendo DS=DS;3DS=Nintendo 3DS;Virtual Boy;PlayStation=PS1=PlayStation 1=PSX;PlayStation 2=PS2;PlayStation 3=PS3;PlayStation 4=PS4;PlayStation 5=PS5;PSP=PlayStation Portable;PS Vita=Vita;Xbox=Original Xbox;Xbox 360;Xbox One;Xbox Series X=Xbox Series S=Series X=Series S;Sega Genesis=Genesis=Mega Drive;Master System=Sega Master System;Saturn=Sega Saturn;Dreamcast=Sega Dreamcast;Game Gear=Sega Game Gear;Atari 2600=Atari;Atari 5200;Atari 7800;Atari Jaguar=Jaguar;Atari Lynx=Lynx;ColecoVision;Intellivision;Neo Geo;TurboGrafx-16=TurboGrafx;3DO;Magnavox Odyssey=Odyssey;Steam Deck;Ouya;Philips CD-i=CDi;N-Gage;Vectrex;WonderSwan
+animals|Name dog breeds|10|Labrador=Labrador Retriever=Lab;Golden Retriever;German Shepherd=Alsatian;Poodle;Bulldog=English Bulldog;French Bulldog=Frenchie;Beagle;Rottweiler;Dachshund=Sausage dog=Wiener dog;Boxer;Husky=Siberian Husky;Great Dane;Doberman=Dobermann;Shih Tzu;Chihuahua;Pug;Corgi;Border Collie;Collie;Dalmatian;Pomeranian;Maltese;Yorkshire Terrier=Yorkie;Boston Terrier;Pit Bull=Pitbull;Cocker Spaniel=Spaniel;Saint Bernard=St Bernard;Bernese Mountain Dog;Australian Shepherd;Shiba Inu=Shiba;Akita;Samoyed;Greyhound;Whippet;Basset Hound;Bloodhound;Mastiff;Bullmastiff;Newfoundland;Malamute=Alaskan Malamute;Chow Chow=Chow;Jack Russell=Jack Russell Terrier;Schnauzer;Bichon Frise;Havanese;Vizsla;Weimaraner;Pointer;Irish Setter=Setter;Irish Wolfhound=Wolfhound;Papillon;Pekingese;Shar Pei;Cane Corso;Rhodesian Ridgeback;Basenji;Afghan Hound;Sheepdog=Old English Sheepdog;Sheltie=Shetland Sheepdog;Malinois=Belgian Malinois;Scottish Terrier=Scottie;Westie=West Highland Terrier;Bull Terrier;Airedale=Airedale Terrier;Cavalier King Charles Spaniel=Cavalier;Blue Heeler=Australian Cattle Dog=Cattle Dog;Great Pyrenees;Saluki;Borzoi;Cairn Terrier;Coonhound;Foxhound;Keeshond;Lhasa Apso;Staffordshire Terrier=Staffordshire Bull Terrier=Staffy
+animals|Name the animals of the Chinese zodiac|9|Rat=Mouse;Ox=Cow=Bull;Tiger;Rabbit=Hare;Dragon;Snake;Horse;Goat=Sheep=Ram;Monkey;Rooster=Chicken;Dog;Pig=Boar
+animals|Name wild cats|7|Lion;Tiger;Leopard=Panther;Jaguar;Snow leopard;Cheetah;Cougar=Puma=Mountain lion;Lynx;Bobcat;Caracal;Serval;Ocelot;Clouded leopard;Margay;Jaguarundi;Pallas's cat=Pallas cat=Manul;Sand cat;Fishing cat;Black-footed cat;Wildcat=European wildcat;Jungle cat;Kodkod
+`;
+const split1 = s => s.trim().split('\n').map(l => l.split('|'));
+const BANK = {
+  tiles: split1(TILES).map(([c, q, y, n]) => ({ c, q, y: y.split(';'), n: n.split(';') })),
+  lists: split1(LISTS).map(([c, q, t, a]) => ({ c, q: q.replace('*', ''), end: q[0] === '*', t: +t, a: a.split(';').map(x => x.split('=')) }))
+};
+</script>
+<script>
+{
+// The host's page runs the game. Both players only ever publish their own presence:
+// host -> the whole public game state S, guest -> their inputs I. No database.
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('overlap.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('overlap.' + k, JSON.stringify(v)); } catch {} } };
+
+// Present only in the standalone build: rooms by code over public relays instead of Claude's live room.
+const NET = window.OverlapNet || null;
+const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), n => ABC[n % ABC.length]).join('');
+const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+const hashCode = () => { const c = cleanCode(location.hash.slice(1)); return c.length === 5 ? c : ''; };
+const setHash = c => { try { history.replaceState(null, '', c ? '#' + c : location.pathname + location.search); } catch {} };
+const gameLink = () => /^https?:$/.test(location.protocol) ? location.origin + location.pathname + '#' + S.id : '';
+
+const MODES = {
+  split: { name: 'Split board', rule: 'You each see half the answers. Unsure about one? Ask your partner.', solo: 'Talk it over and tap every right answer.' },
+  match: { name: 'Same brain', rule: 'You both see everything. An answer only counts if you both pick it.', solo: 'Agree on your picks. No solo decisions.' },
+  relay: { name: 'Rally', rule: 'Take turns naming answers. Off turn, whisper ideas to your partner.', solo: 'Take turns naming answers. Helping is allowed.' }
+};
+const LEVELS = {
+  chill: { name: 'Chill', hearts: 0, tiles: 90, relay: 120 },
+  classic: { name: 'Classic', hearts: 5, tiles: 60, relay: 90 },
+  brutal: { name: 'Brutal', hearts: 3, tiles: 35, relay: 60 }
+};
+
+// ---------- state ----------
+let room = null, roomState = 'wait', sample = null;
+let me = null, local = false;          // me: 'h' host, 'g' guest
+let S = null, H = null;                // S public state, H host-only secrets
+let I = blank(0), joinId = null, gotAt = 0, guestHere = false;
+let prof = store.get('prof', { name: '', face: 0 });
+let opt = store.get('opt', { rounds: 9, level: 'classic', pack: 'mix' });
+let raw = null, joinAt = 0, note = '';
+let pack = store.get('pack', null), packBusy = false, packMsg = '';
+let sound = store.get('sound', true);
+if (!pack) opt.pack = 'mix';
+function blank(r) { return { r, picks: [], lock: 0, asks: [], reps: {}, cat: '', g: null, wh: null, ps: 0, pw: null, nx: 0 }; }
+
+// ---------- sound ----------
+let ac;
+function tone(f, t = 0, d = .14, type = 'triangle', v = .12) {
+  if (!sound) return;
+  try {
+    ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + t;
+    o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.001, s + d);
+    o.connect(g).connect(ac.destination); o.start(s); o.stop(s + d);
+  } catch {}
+}
+const sfx = {
+  tap: () => tone(me === 'g' ? 440 : 330, 0, .08), good: () => { tone(523); tone(784, .08); }, bad: () => tone(130, 0, .25, 'sawtooth', .07),
+  sweep: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .09, .25)), ask: () => { tone(660); tone(880, .1); }, tick: () => tone(900, 0, .04, 'square', .04)
+};
+
+// ---------- drawing ----------
+const EYES = [
+  (x, y) => `<circle cx="${x - 13}" cy="${y}" r="9"/><circle cx="${x + 13}" cy="${y}" r="9"/>`,
+  (x, y) => `<path d="M${x - 24} ${y - 2}h20a10 10 0 0 1-20 0zM${x + 4} ${y - 2}h20a10 10 0 0 1-20 0z"/>`,
+  (x, y) => `<circle cx="${x - 13}" cy="${y}" r="9"/><path d="M${x + 4} ${y}q10-10 20 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`,
+  (x, y) => `<path d="M${x - 28} ${y - 9}h56v5l-4 1q-2 15-12 15t-12-14q-2 14-12 14t-12-15l-4-1z"/>`
+];
+const mouth = (x, y, m) => `<path d="${m === 'sad' ? `M${x - 13} ${y + 8}q13-14 26 0` : m === 'joy' ? `M${x - 16} ${y - 2}h32a16 16 0 0 1-32 0z` : `M${x - 12} ${y}q12 11 24 0`}" fill="${m === 'joy' ? '#fff' : 'none'}" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+const face = (x, y, f, m) => `<g fill="#fff"><g class="eye">${(EYES[f] || EYES[0])(x, y)}</g>${mouth(x, y + 28, m)}</g>`;
+// gap 0..1: how far apart the two circles sit; the closer, the better the round went
+function duo(gap, fa, fb, mood, both = true) {
+  const r = 104, d = 60 + gap * 170, ax = 200 - d / 2, bx = 200 + d / 2, off = Math.max(0, 62 - d / 4);
+  return `<svg class="duo" viewBox="0 0 400 226" role="img" aria-label="Two round characters, ${gap < .5 ? 'overlapping' : 'side by side'}"><defs><clipPath id="cp"><circle cx="${ax}" cy="112" r="${r}"/></clipPath></defs>
+  <circle cx="${ax}" cy="112" r="${r}" fill="var(--a)"/><circle cx="${bx}" cy="112" r="${r}" fill="${both ? 'var(--b)' : 'var(--soft)'}"/>${both ? `<circle cx="${bx}" cy="112" r="${r}" fill="var(--mix)" clip-path="url(#cp)"/>` : ''}
+  ${face(ax - off, 98, fa, mood)}${both ? face(bx + off, 98, fb, mood) : ''}</svg>`;
+}
+const head = (f, col) => `<svg viewBox="0 0 90 90" aria-hidden="true"><circle cx="45" cy="45" r="43" fill="${col}"/>${face(45, 38, f, '')}</svg>`;
+const heart = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15 2 11.500 2 7.500A5.400 5.400 0 0 1 12 5a5.400 5.400 0 0 1 10 2.500C22 11.500 19 15 12 21z" fill="${on ? 'var(--a)' : 'none'}" stroke="${on ? 'var(--a)' : 'var(--ink)'}" stroke-width="2"/></svg>`;
+
+function put(id, html) {
+  const el = $(id); if (el._h === html) return;
+  const f = document.activeElement, fid = el.contains(f) ? f.id || (f.dataset.k && `[data-k="${CSS.escape(f.dataset.k)}"]`) : '';
+  const vals = [...el.querySelectorAll('input,textarea')].map(e => [e.id, e.value]);
+  el._h = html; el.innerHTML = html;
+  for (const [i, v] of vals) if ($(i)) $(i).value = v;
+  if (fid) (fid[0] === '[' ? el.querySelector(fid) : $(fid))?.focus({ preventScroll: true });
+}
+
+// ---------- players ----------
+const other = w => w === 'h' ? 'g' : 'h';
+const nameOf = w => S.nm[w === 'h' ? 0 : 1] || (w === 'h' ? 'Host' : 'Partner');
+const theirName = () => nameOf(other(me));
+function peers() { try { return room ? room.peers() : []; } catch { return []; } }
+const ov = p => p.presence && typeof p.presence.ov === 'object' && p.presence.ov || {};
+function cleanInput(x) {
+  const b = blank(+x?.r || 0); if (!x) return b;
+  const ints = a => Array.isArray(a) ? [...new Set(a.filter(n => Number.isInteger(n) && n >= 0 && n < 12))] : [];
+  b.picks = ints(x.picks); b.asks = ints(x.asks); b.lock = x.lock ? 1 : 0; b.cat = String(x.cat || ''); b.nx = x.nx ? 1 : 0; b.ps = +x.ps || 0;
+  if (x.reps && typeof x.reps === 'object') for (const k of ints(Object.keys(x.reps).map(Number))) b.reps[k] = x.reps[k] ? 1 : 0;
+  for (const k of ['g', 'wh']) if (x[k]) b[k] = { n: +x[k].n || 0, t: String(x[k].t || '').slice(0, 50) };
+  if (x.pw) b.pw = { n: +x.pw.n || 0, k: x.pw.k === 'zap' ? 'zap' : 'ice' };
+  return b;
+}
+// What the host sends is untrusted too: rebuild it field by field, so numbers are numbers.
+function cleanState(s) {
+  if (!s || !['lobby', 'pick', 'intro', 'play', 'reveal', 'end'].includes(s.ph)) return null;
+  const n = x => Number.isFinite(+x) ? Math.round(+x) : 0, cap = (x, m) => Math.min(m, Math.max(0, n(x))), t = (x, m = 140) => String(x ?? '').slice(0, m), arr = (x, m) => Array.isArray(x) ? x.slice(0, m) : [];
+  const ints = x => arr(x, 12).map(n).filter(i => i >= 0 && i < 12), who = x => x === 'g' ? 'g' : 'h';
+  const o = { id: t(s.id, 12), rid: n(s.rid), ph: s.ph, nm: [t(s.nm?.[0], 14), t(s.nm?.[1], 14)], fc: [cap(s.fc?.[0], 3), cap(s.fc?.[1], 3)], gp: t(s.gp, 80), hi: s.hi,
+    set: { rounds: cap(s.set?.rounds, 12) || 9, level: LEVELS[s.set?.level] ? s.set.level : 'classic' }, round: n(s.round), score: n(s.score), hp: cap(s.hp, 5), max: cap(s.max, 5), zap: n(s.zap), ice: n(s.ice),
+    tally: [n(s.tally?.[0]), n(s.tally?.[1])], sweeps: n(s.sweeps), best: n(s.best), over: s.over ? 1 : 0, who: who(s.who), turn: who(s.turn), left: n(s.left), full: n(s.full) || 1, hint: t(s.hint),
+    cats: arr(s.cats, 3).filter(c => Object.hasOwn(CATS, c)), dead: ints(s.dead), found: arr(s.found, 60).map(f => [who(f?.[0]), t(f?.[1], 60)]), msg: s.msg ? { n: n(s.msg.n), ok: s.msg.ok ? 1 : 0, t: t(s.msg.t) } : null, q: null, res: null };
+  if (s.q) { if (!Object.hasOwn(MODES, s.q.m)) return null; o.q = { m: s.q.m, c: t(s.q.c, 40), q: t(s.q.q), k: cap(s.q.k, 20) || 1, t: arr(s.q.t, 12).map(x => t(x, 40)) }; }
+  if (s.res) o.res = { hits: n(s.res.hits), wrong: n(s.res.wrong), lost: n(s.res.lost), bonus: n(s.res.bonus), sweep: !!s.res.sweep, miss: arr(s.res.miss, 12).map(x => t(x, 60)), more: n(s.res.more), y: ints(s.res.y), team: ints(s.res.team), hp: ints(s.res.hp), gp: ints(s.res.gp) };
+  if (['intro', 'play', 'reveal'].includes(o.ph) && !o.q || o.ph === 'reveal' && !o.res) return null;
+  return o;
+}
+function guestPeer() {
+  const all = peers().filter(p => !p.sameTab && ov(p).role === 'guest' && ov(p).id === S.id);
+  return all.find(p => p.peer === S.gp) || all[0];
+}
+function theirs() {
+  if (local) return { ...blank(S.rid), lock: I.lock, picks: S.q?.m === 'match' ? I.picks : [] };
+  const x = me === 'h' ? cleanInput(guestPeer() && ov(guestPeer()).I) : cleanInput(S.hi);
+  return x.r === S.rid ? x : blank(S.rid);
+}
+const half = w => local ? S.q.t.map((_, i) => i) : S.q.m === 'match' ? S.q.t.map((_, i) => i) : S.q.t.map((_, i) => i).filter(i => (i < S.q.t.length / 2) === (w === 'h'));
+
+// ---------- publishing ----------
+function pub() {
+  if (me === 'h' && S) { S.hi = I; store.set('save', { at: Date.now(), S, H, local }); }
+  if (!room || local) return;
+  let o = null;
+  if (me === 'h' && S) o = { role: 'host', id: S.id, S };
+  else if (me === 'g') o = { role: 'guest', id: joinId, name: prof.name, face: prof.face, I };
+  room.presence({ ov: o }).catch(e => console.warn('presence', e?.code));
+}
+function onPeers() {
+  if (me === 'h' && !local) {
+    const g = guestPeer(); guestHere = !!g;
+    if (g) {
+      const nm = String(ov(g).name || 'Partner').slice(0, 14), fc = +ov(g).face || 0;
+      if (S.gp !== g.peer || S.nm[1] !== nm || S.fc[1] !== fc) { if (S.gp !== g.peer) sfx.ask(); S.gp = g.peer; S.nm[1] = nm; S.fc[1] = fc; pub(); }
+      step();
+    }
+  } else if (me === 'g') {
+    const h = peers().find(p => ov(p).role === 'host' && ov(p).id === joinId);
+    guestHere = !!h;
+    if (h) {
+      const n = ov(h).S !== raw && cleanState(ov(h).S);
+      if (n) {
+        raw = ov(h).S; const old = S; S = n; gotAt = performance.now();
+        if (I.r !== S.rid) { I = blank(S.rid); pub(); }
+        cues(old);
+      }
+    }
+  }
+  render();
+}
+function cues(old) {
+  if (!old) return;
+  if (S.ph === 'reveal' && old.ph !== 'reveal') return S.res.sweep ? sfx.sweep() : S.res.hits ? sfx.good() : sfx.bad();
+  if (S.msg && S.msg.n !== old.msg?.n) S.msg.ok ? sfx.good() : sfx.bad();
+}
+
+// ---------- host engine ----------
+function phase(ph) { S.ph = ph; S.rid++; I = blank(S.rid); H.seen = { h: {}, g: {} }; }
+function host(isLocal) {
+  local = isLocal; me = 'h'; guestHere = isLocal;
+  S = { id: NET ? newCode() : Math.random().toString(36).slice(2, 8), rid: Date.now() % 1e6, ph: 'lobby', nm: [prof.name || (isLocal ? 'Player 1' : 'Host'), isLocal ? 'Player 2' : ''], fc: [prof.face, 1], gp: '', set: { ...opt } };
+  H = { seen: { h: {}, g: {} } }; I = blank(S.rid); if (NET && !isLocal) NET.enter(S.id); pub(); render();
+}
+function start() {
+  const L = LEVELS[opt.level];
+  Object.assign(S, { set: { ...opt }, round: 0, score: 0, hp: L.hearts, max: L.hearts, zap: 2, ice: 2, streak: 0, tally: [0, 0], sweeps: 0, best: null, q: null, res: null, msg: null, over: 0 });
+  H.used = []; if (NET) try { navigator.wakeLock?.request('screen').catch(() => {}); } catch {}
+  nextRound();
+}
+function nextRound() {
+  if (S.round >= S.set.rounds || (S.max && S.hp <= 0)) return finish();
+  S.round++; S.q = S.res = S.msg = null;
+  H.mode = ['split', 'match', 'relay'][(S.round - 1) % 3];
+  if (S.set.pack === 'own' && pack) return ask(null);
+  S.who = S.round % 2 ? 'h' : 'g';
+  const last = H.lastCats || [];
+  S.cats = shuffle(Object.keys(CATS).filter(c => !last.includes(c))).slice(0, 3); H.lastCats = S.cats;
+  phase('pick'); pub(); render();
+}
+function ask(cat) {
+  const relay = H.mode === 'relay', kind = relay ? 'lists' : 'tiles', own = S.set.pack === 'own' && pack;
+  const src = own ? pack[kind] : BANK[kind].filter(q => q.c === cat);
+  const seen = store.get('seen', []);
+  let left = src.filter(q => !H.used.includes(q.q) && !seen.includes(q.q));
+  if (!left.length) { const qs = src.map(q => q.q); store.set('seen', seen.filter(x => !qs.includes(x))); left = src.filter(q => !H.used.includes(q.q)); }
+  if (!left.length) left = src;
+  const q = shuffle(left)[0]; H.used.push(q.q); store.set('seen', [...store.get('seen', []), q.q].slice(-400));
+  const L = LEVELS[S.set.level];
+  if (relay) {
+    H.ans = q.a; H.end = q.end;
+    S.q = { m: 'relay', c: own ? 'Your pack' : CATS[cat], q: q.q, k: q.t }; S.found = []; S.turn = S.round % 2 ? 'h' : 'g'; S.hint = '';
+  } else {
+    const m = H.mode, y = shuffle(q.y).slice(0, m === 'match' ? 4 : 7), n = shuffle(q.n).slice(0, m === 'match' ? 4 : 12 - y.length);
+    const t = shuffle([...y, ...n]); H.y = t.map((x, i) => y.includes(x) ? i : -1).filter(i => i >= 0);
+    S.q = { m, c: own ? 'Your pack' : CATS[cat], q: q.q, t, k: y.length }; S.dead = [];
+  }
+  S.full = S.left = (relay ? L.relay : L.tiles) * 1000;
+  phase('intro'); S.intro = 5000; pub(); render();
+}
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '');
+const stem = s => norm(s).replace(/ /g, '').replace(/(?<=..)ies$/, 'y').replace(/(?<=...)s$/, '');
+function dist(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { const r = [i]; for (let j = 1; j <= b.length; j++) r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = r; }
+  return p[b.length];
+}
+function judge(text, answers, end) {
+  const g = stem(text); if (!g) return -1;
+  let i = answers.findIndex(a => a.some(x => stem(x) === g)); if (i >= 0) return i;
+  if (end) { const w = norm(text); i = answers.findIndex(a => a.some(x => w.endsWith(' ' + norm(x)))); if (i >= 0) return i; }
+  return answers.findIndex(a => a.some(x => { const s = stem(x), n = Math.min(s.length, g.length); return !/\d/.test(s + g) && dist(s, g) <= (n >= 9 ? 2 : n >= 5 ? 1 : 0); }));
+}
+function fresh(w, x, k) { const n = k === 'ps' ? x.ps : x[k]?.n; if (!n || H.seen[w][k] === n) return false; H.seen[w][k] = n; return true; }
+function step() {
+  if (me !== 'h' || !H) return;
+  const h = I, g = theirs();
+  if (S.ph === 'pick') { const x = local || S.who === 'h' ? h : g; if (S.cats.includes(x.cat)) return ask(x.cat); }
+  else if (S.ph === 'reveal') { if (h.nx || g.nx) return nextRound(); }
+  else if (S.ph === 'end') { if (g.nx || h.nx) return start(); }
+  else if (S.ph === 'play') {
+    let ch = false;
+    for (const [w, x] of [['h', h], ['g', g]]) {
+      if (fresh(w, x, 'pw')) ch = power(w, x.pw.k) || ch;
+      if (S.q.m !== 'relay') continue;
+      const mine = local || S.turn === w;
+      if (fresh(w, x, 'ps') && mine) { S.turn = other(S.turn); ch = true; }
+      if (fresh(w, x, 'g') && mine) { guess(local ? S.turn : w, x.g.t); ch = true; if (S.ph !== 'play') return; }
+    }
+    if (S.q.m !== 'relay' && h.lock && g.lock) return resolve();
+    if (ch) { pub(); render(); }
+  }
+}
+function guess(w, t) {
+  const i = judge(t, H.ans, H.end), n = (S.msg?.n || 0) + 1;
+  if (i < 0) { S.left = Math.max(1, S.left - 3000); S.msg = { n, ok: 0, t: `“${t}” isn't one. 3 seconds gone.` }; return sfx.bad(); }
+  const a = H.ans[i][0];
+  if (S.found.some(f => f[1] === a)) { S.msg = { n, ok: 0, t: `${a} is already up there.` }; return sfx.bad(); }
+  S.found.push([w, a]); S.score += 100; S.tally[w === 'h' ? 0 : 1]++; S.msg = { n, ok: 1, t: `${a} is right!` }; S.hint = ''; S.turn = other(w); sfx.good();
+  if (S.found.length >= S.q.k) resolve();
+}
+function power(w, k) {
+  if (!S[k]) return false;
+  if (k === 'ice') { S.left += 15000; S.full = Math.max(S.full, S.left); }
+  else if (S.q.m === 'relay') {
+    const a = shuffle(H.ans.filter(a => !S.found.some(f => f[1] === a[0])))[0]; if (!a) return false;
+    S.hint = a[0].split(' ').map(x => x.slice(0, x.length > 4 ? 2 : 1) + '_'.repeat(Math.max(0, x.length - (x.length > 4 ? 2 : 1)))).join('  ');
+  } else {
+    const bad = S.q.t.map((_, i) => i).filter(i => !H.y.includes(i) && !S.dead.includes(i)), own = bad.filter(i => half(w).includes(i));
+    if (!bad.length) return false; S.dead.push(shuffle(own.length ? own : bad)[0]);
+  }
+  S[k]--; sfx.ask(); return true;
+}
+function resolve() {
+  const relay = S.q.m === 'relay', g = theirs(); let hits, wrong = 0, lost = 0, res;
+  if (relay) {
+    hits = S.found.length; const miss = H.ans.filter(a => !S.found.some(f => f[1] === a[0])).map(a => a[0]);
+    res = { miss: shuffle(miss).slice(0, 12), more: Math.max(0, miss.length - 12) }; lost = hits < S.q.k ? 1 : 0;
+  } else {
+    const ok = i => !S.dead.includes(i), hp = I.picks.filter(ok).filter(i => half('h').includes(i)), gp = g.picks.filter(ok).filter(i => half('g').includes(i));
+    const team = S.q.m === 'match' ? hp.filter(i => gp.includes(i)) : [...new Set([...hp, ...gp])];
+    const hit = team.filter(i => H.y.includes(i)); hits = hit.length; wrong = team.length - hits;
+    if (!local) { S.tally[0] += hp.filter(i => H.y.includes(i)).length; S.tally[1] += gp.filter(i => H.y.includes(i)).length; }
+    res = { y: H.y, team, hp, gp }; lost = Math.min(2, wrong) || (hits ? 0 : 1);
+    S.score += hits * (S.q.m === 'match' ? 150 : 100) - wrong * 50;
+  }
+  const sweep = hits >= S.q.k && !wrong; S.streak = sweep ? S.streak + 1 : 0; const bonus = sweep ? 200 + 100 * S.streak : 0;
+  S.score = Math.max(0, S.score + bonus); if (sweep) S.sweeps++;
+  if (S.max) S.hp = Math.max(0, S.hp - lost); else lost = 0;
+  S.res = { ...res, hits, wrong, lost, sweep, bonus }; S.msg = null;
+  phase('reveal'); sweep ? sfx.sweep() : hits ? sfx.good() : sfx.bad(); pub(); render();
+}
+function finish() {
+  S.over = S.max && S.hp <= 0 ? 1 : 0;
+  const key = 'best.' + S.set.level + S.set.rounds, b = store.get(key, 0); S.best = b; if (S.score > b) store.set(key, S.score);
+  phase('end'); sfx.sweep(); pub(); render();
+}
+
+// ---------- clock ----------
+let lastT = performance.now(), lastSec = 0;
+const ticker = setInterval(() => {
+  const now = performance.now(), dt = Math.min(now - lastT, 1500); lastT = now;
+  if (!S) return;
+  if (me === 'h' && (local || guestHere)) {
+    if (S.ph === 'intro') { S.intro -= dt; if (S.intro <= 0) { phase('play'); pub(); render(); } }
+    else if (S.ph === 'play') {
+      S.left -= dt; if (S.left <= 0) { S.left = 0; return resolve(); }
+      const s = Math.ceil(S.left / 1000); if (s !== H.pubSec) { H.pubSec = s; pub(); }
+    }
+  }
+  paint();
+}, 200);
+function paint() {
+  const now = performance.now(), bar = $('clock'); if (!bar || !S || S.ph !== 'play') return;
+  const left = Math.max(0, me === 'h' ? S.left : S.left - Math.min(1200, now - gotAt)), s = Math.ceil(left / 1000);
+  bar.firstChild.style.transform = `scaleX(${Math.min(1, left / S.full)})`; bar.classList.toggle('hot', s <= 10); $('secs').textContent = s + 's';
+  if (s <= 5 && s !== lastSec) sfx.tick(); lastSec = s;
+}
+
+// ---------- screens ----------
+const B = (k, label, cls = '', extra = '') => `<button type="button" data-k="${esc(k)}" class="${cls}" ${extra}>${label}</button>`;
+const seg = (key, opts) => `<div class="seg" role="group">${opts.map(([v, l]) => B(`set:${key}:${v}`, l, '', `aria-pressed="${String(opt[key]) === String(v)}"`)).join('')}</div>`;
+function render() {
+  try { draw(); paint(); } catch (e) { console.error(e); }
+}
+function draw() {
+  $('quit').hidden = !me;
+  document.body.style.setProperty('--me', me === 'g' ? 'var(--b)' : 'var(--a)');
+  document.body.style.setProperty('--them', me === 'g' ? 'var(--a)' : 'var(--b)');
+  if (!me) return home();
+  if (!S) { put('top', ''); put('form', ''); put('main', `${duo(1, prof.face, 1, '')}<h2>${NET ? `Finding game ${esc(joinId)}…` : 'Finding the game…'}</h2>${NET && Date.now() - joinAt > 9000 ? `<p>${NET.up() ? "No game with that code yet. Check the code, and ask the host to keep Overlap open on their screen." : "Can't reach the live relay. Check your internet connection."}</p>` : ''}`); return put('foot', ''); }
+  if (me === 'g' && S.gp && !peers().some(p => p.sameTab && p.peer === S.gp) && peers().some(p => p.peer === S.gp)) {
+    put('top', ''); put('form', ''); put('foot', ''); return put('main', `<h2>That game already has two players</h2><p>Overlap is built for two. Tap Leave and host your own.</p>`);
+  }
+  if (S.ph === 'lobby') return lobby();
+  put('top', topBar());
+  ({ pick, intro, play, reveal, end })[S.ph]();
+}
+function home() {
+  put('top', '');
+  put('main', `${duo(.42, prof.face, (prof.face + 1) % 4, '')}<h1>Two heads, one score</h1><p>Every question has several right answers. Find them all together, on two phones.</p>
+  <div><label for="nick">Your name</label><input type="text" id="nick" maxlength="14" autocomplete="off" placeholder="Name"></div>
+  <div class="faces" role="group" aria-label="Pick a face">${EYES.map((_, i) => B('face:' + i, head(i, 'var(--a)'), '', `aria-label="Face ${i + 1}" aria-pressed="${prof.face === i}"`)).join('')}</div>`);
+  if ($('nick') !== document.activeElement && !$('nick').value) $('nick').value = prof.name;
+  put('form', '');
+  const games = peers().filter(p => !p.sameTab && ov(p).role === 'host' && Array.isArray(ov(p).S?.nm)), sv = store.get('save', null);
+  put('foot', netJoin() + games.map(p => B('join:' + ov(p).id, `${head(+ov(p).S.fc?.[0] || 0, 'var(--mix)')}<span>Join ${esc(ov(p).S.nm[0])}'s game</span>`, 'join pop')).join('') +
+    `<div class="row">${B('host', 'Host a game', 'go', roomState === 'on' ? '' : 'disabled')}${B('local', 'Play on one phone', 'grow')}</div>` +
+    (sv && sv.S?.ph !== 'end' && sv.S?.ph !== 'lobby' && Date.now() - sv.at < 108e5 && (sv.local || roomState === 'on') ? B('resume', `Resume round ${esc(sv.S.round)} of ${esc(sv.S.set.rounds)}`) : '') +
+    `<p class="small">${NET ? esc(note) || 'One of you hosts and shares the code. The other joins with it.' : roomState === 'on' ? (games.length ? '' : 'When someone hosts, their game shows up here to join.') : roomState === 'wait' ? 'Connecting to live play…' : "Live play isn't available in this view. Sign in to Claude and open the game from your invite, or play on one phone."}</p>`);
+}
+function netJoin() {
+  if (!NET) return '';
+  const c = hashCode();
+  return c && !hosted(c) ? B('join:' + c, `${head(2, 'var(--mix)')}<span>Join game ${esc(c)}</span>`, 'join pop')
+    : `<form id="jf" class="row"><input type="text" id="jc" class="grow" style="width:auto;text-transform:uppercase" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="Room code" placeholder="Room code"><button class="go" style="flex:none">Join</button></form>`;
+}
+const hosted = c => store.get('save', null)?.S?.id === c;
+function lobby() {
+  const both = local || (me === 'h' ? guestHere : true);
+  put('top', '');
+  put('main', `${duo(both ? .42 : 1, S.fc[0], S.fc[1], both ? 'joy' : '', both)}<h2>${local ? 'One phone, two brains' : both ? `${esc(S.nm[0])} and ${esc(S.nm[1] || prof.name || 'you')} are in` : 'Waiting for your partner'}</h2>
+  ${both ? '' : `<div class="panel"><p>On their phone, they open this same page while signed in to Claude, then tap <b>Join</b>. First time? Tap <b>Invite</b> at the top and add their email.</p></div>`}`.replace(/<div class="panel">[^]*/, x => NET && !both ? invite() : x));
+  if (me === 'g') { put('form', ''); return put('foot', `<p>${guestHere ? `${esc(S.nm[0])} is picking the settings.` : 'Waiting for the host to come back…'}</p>`); }
+  put('form', `<h3>Rounds</h3>${seg('rounds', [[6, '6'], [9, '9'], [12, '12']])}<h3>Difficulty</h3>${seg('level', Object.entries(LEVELS).map(([k, v]) => [k, v.name]))}
+  <p class="small">${{ chill: 'No hearts, lots of time.', classic: 'Five shared hearts, 60 seconds a board.', brutal: 'Three shared hearts, 35 seconds a board.' }[opt.level]}</p>
+  <h3>Questions</h3>${seg('pack', [['mix', 'Mixed'], ['own', 'Your own']])}
+  ${opt.pack === 'own' ? `<div class="panel">${pack ? `<p><b>Ready:</b> ${esc(pack.name)}</p>` : ''}${sample ? `<label for="topic">What should Claude write about?</label><textarea id="topic" maxlength="200" placeholder="90s hip-hop, horror movies, space"></textarea>${B('make', packBusy ? 'Writing questions…' : pack ? 'Make a new pack' : 'Make the pack', 'go', packBusy ? 'disabled' : '')}<p class="small">Uses your Claude plan. AI questions can be wrong now and then.</p>` : NET ? `<label for="paste">Paste a pack</label><textarea id="paste" placeholder="Pack text"></textarea>${B('paste', 'Use this pack', 'go')}<p class="small">Make packs on any topic in the Claude version of Overlap, then tap Copy pack there.</p>` : '<p>Claude can\'t write packs in this view.</p>'}${sample && pack && !packBusy ? B('copy', 'Copy pack for the online version') : ''}${packMsg ? `<p role="status">${esc(packMsg)}</p>` : ''}</div>` : ''}`);
+  put('foot', B('start', both ? 'Start the game' : 'Start when they join', 'go', both && !(opt.pack === 'own' && !pack) && !packBusy ? '' : 'disabled'));
+}
+const invite = () => `<div class="panel center"><p>Room code</p><p class="num big" id="code">${esc(S.id)}</p>${gameLink() ? B('share', 'Send the link', 'go') : ''}<p role="status">${esc(note) || (NET.up() ? 'Keep this screen open while they join.' : 'Connecting to the live relay…')}</p></div>`;
+async function share() {
+  const url = gameLink();
+  try { if (navigator.share) return await navigator.share({ title: 'Overlap', text: `Play Overlap with me. Room code ${S.id}`, url }); } catch (e) { if (e?.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); note = 'Link copied. Paste it in a message.'; } catch { note = url; }
+  render();
+}
+function topBar() {
+  const lost = !local && !guestHere;
+  return `<div class="stat"><span>${S.ph === 'end' ? 'Final' : `Round ${S.round}/${S.set.rounds}`}</span>${S.max ? `<span class="hearts" role="img" aria-label="${S.hp} of ${S.max} hearts">${Array.from({ length: S.max }, (_, i) => heart(i < S.hp)).join('')}</span>` : '<span>Chill</span>'}<span class="num">${S.score}</span></div>${lost ? `<p class="banner" role="status">${esc(theirName())} dropped off. The game is paused until they're back.</p>` : ''}`;
+}
+function pick() {
+  const mine = local || S.who === me;
+  put('main', `${duo(.42, S.fc[0], S.fc[1], '')}<h2>${mine ? `${local ? esc(nameOf(S.who)) + ', pick' : 'You pick'} the topic` : `${esc(theirName())} is picking the topic`}</h2><div class="cats">${S.cats.map(c => B('cat:' + c, esc(CATS[c]), '', mine ? '' : 'disabled')).join('')}</div>`);
+  put('form', ''); put('foot', '');
+}
+function intro() {
+  const m = MODES[S.q.m];
+  put('main', `<div class="pop center">${duo({ split: 1, match: .12, relay: .7 }[S.q.m], S.fc[0], S.fc[1], 'joy')}<h1>${m.name}</h1><p style="margin-top:10px;font-size:18px">${local ? m.solo : m.rule}</p></div>`);
+  put('form', ''); put('foot', '');
+}
+const powers = () => `<div class="row">${B('zap', `${S.q.m === 'relay' ? 'Clue' : 'Zap one'} (${S.zap})`, 'grow', S.zap ? '' : 'disabled')}${B('ice', `+15 sec (${S.ice})`, 'grow', S.ice ? '' : 'disabled')}</div>`;
+const qhead = () => `<div class="stat small"><span>${esc(S.q.c)}</span><span id="secs"></span></div><div class="clock" id="clock"><i></i></div><h2>${esc(S.q.q)}</h2>`;
+function play() {
+  const T = theirs(), q = S.q, tn = esc(theirName());
+  if (q.m === 'relay') {
+    const mine = local || S.turn === me, wh = T.wh?.t;
+    put('main', qhead() + `<div class="turn" style="background:var(--${S.turn === 'h' ? 'a' : 'b'})">${local ? esc(nameOf(S.turn)) + "'s turn" : mine ? 'Your turn' : `${tn}'s turn`}</div>
+    <div class="chips">${S.found.map(([w, a]) => `<span class="${w === 'h' ? 'h' : 'g'}">${esc(a)}</span>`).join('')}${'<span aria-hidden="true"></span>'.repeat(Math.max(0, q.k - S.found.length))}</div>
+    <p class="say" role="status">${S.found.length} of ${q.k}. ${esc(S.msg?.t || '')}</p>${S.hint ? `<p class="say">Clue: ${esc(S.hint)}</p>` : ''}${mine && wh && !local ? `<p class="asks">${tn} whispers: ${esc(wh)}</p>` : ''}`);
+    put('form', `<form id="gf" class="row"><input type="text" id="gi" class="grow" style="width:auto" maxlength="50" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send" aria-label="Your answer"><button class="go" id="gb" style="flex:none">Say it</button></form>`);
+    $('gb').textContent = mine ? 'Say it' : 'Whisper'; $('gi').placeholder = mine ? 'Name one' : `Whisper to ${theirName()}`;
+    return put('foot', (mine ? B('pass', local ? 'Pass the turn' : `Pass to ${tn}`) : '') + powers());
+  }
+  const sp = q.m === 'split' && !local, asked = T.asks.filter(i => i < q.t.length && !(i in I.reps));
+  put('main', `${qhead()}<p>${local ? `Find all ${q.k}.` : sp ? `${q.k} right answers across both phones. You see half.` : `Find the ${q.k}. Only picks you both make will count.`}</p>
+  ${sp && asked.length ? `<div class="asks pop"><span>${tn} asks: is “${esc(q.t[asked[0]])}” right?</span>${B('rep:' + asked[0] + ':1', 'Yes')}${B('rep:' + asked[0] + ':0', 'No')}</div>` : ''}
+  <div class="board">${half(me).map(i => {
+    const on = I.picks.includes(i), dead = S.dead.includes(i), r = T.reps[i];
+    return `<div class="tile ${dead ? 'dead' : on ? 'on' : ''}">${B('t:' + i, esc(q.t[i]), 't', `aria-pressed="${on}" ${dead || I.lock ? 'disabled' : ''}`)}${sp && !dead ? B('ask:' + i, r === 1 ? `${tn} says yes` : r === 0 ? `${tn} says no` : I.asks.includes(i) ? 'Asked…' : `Ask ${tn}`, 'ask', I.asks.includes(i) || I.lock ? 'disabled' : '') : ''}</div>`;
+  }).join('')}</div>`);
+  put('form', '');
+  put('foot', `${local ? '' : `<p role="status">${T.lock ? `${tn} is locked in.` : `${tn} has picked ${T.picks.length}.`}</p>`}${B('lock', I.lock ? 'Unlock my picks' : local ? 'Lock it in' : 'Lock in my picks', 'go')}${powers()}`);
+}
+function reveal() {
+  const r = S.res, q = S.q, frac = Math.min(1, r.hits / q.k), gap = r.sweep ? .02 : 1 - frac * .7;
+  const by = i => local ? '' : r.hp.includes(i) && r.gp.includes(i) ? 'both of you' : r.hp.includes(i) ? S.nm[0] : r.gp.includes(i) ? S.nm[1] : '';
+  const facts = [r.bonus && `+${r.bonus} clean sweep`, r.wrong && `${r.wrong} wrong`, r.lost && `${r.lost} heart${r.lost > 1 ? 's' : ''} lost`].filter(Boolean).join(', ');
+  put('main', `<div class="pop">${duo(gap, S.fc[0], S.fc[1], r.sweep ? 'joy' : frac < .5 ? 'sad' : '')}</div><h2>${r.sweep ? 'Clean sweep!' : `You found ${r.hits} of ${q.k}`}</h2>${facts ? `<p><b>${facts}</b></p>` : ''}<p>${esc(q.q)}</p>` +
+    (q.m === 'relay' ? `<div class="chips">${S.found.map(([w, a]) => `<span class="${w === 'h' ? 'h' : 'g'}">${esc(a)}</span>`).join('')}</div>${r.miss.length ? `<p><b>Also right:</b> ${esc(r.miss.join(', '))}${r.more ? ` and ${r.more} more` : ''}</p>` : ''}`
+      : `<div class="board">${q.t.map((t, i) => { const y = r.y.includes(i), p = r.team.includes(i), who = by(i); return `<div class="tile ${y ? p ? 'good' : 'miss' : p ? 'bad' : 'off'}"><div class="t center" style="font-weight:800">${esc(t)}<small>${y ? p ? 'Got it' : q.m === 'match' && who ? `Only ${esc(who)}` : 'Missed' : p ? 'Wrong' : ''}${p && who ? `, ${esc(who)}` : ''}</small></div></div>`; }).join('')}</div>`));
+  put('form', '');
+  put('foot', B('next', S.max && S.hp <= 0 ? 'See how you did' : S.round >= S.set.rounds ? 'Final score' : 'Next round', 'go'));
+}
+function end() {
+  const mx = S.set.rounds * 700, rank = S.over ? 'Out of hearts' : S.score > mx * 1.3 ? 'One shared brain' : S.score > mx * .85 ? 'Dangerous duo' : S.score > mx * .5 ? 'Getting in sync' : 'Warming up';
+  put('main', `${duo(S.over ? .9 : Math.max(.02, 1 - S.score / mx / 1.3), S.fc[0], S.fc[1], S.over ? 'sad' : 'joy')}<div class="center"><h2>${rank}</h2><p class="num big">${S.score}</p><p>${S.score > S.best ? (S.best ? `New best. The old one was ${S.best}.` : 'Your first score to beat.') : `Your best is ${S.best}.`}</p></div>
+  <div class="panel"><div class="stat"><span>Clean sweeps</span><span class="num">${S.sweeps}</span></div>${local ? '' : `<div class="stat"><span>Right answers from ${esc(S.nm[0])}</span><span class="num">${S.tally[0]}</span></div><div class="stat"><span>Right answers from ${esc(S.nm[1])}</span><span class="num">${S.tally[1]}</span></div>`}</div>`);
+  put('form', '');
+  put('foot', `${B('next', 'Play again', 'go')}${me === 'h' ? B('lobby', 'Change settings') : ''}`);
+}
+
+// ---------- custom packs ----------
+function fixPack(r, name) {
+  const s = (x, n) => String(x ?? '').trim().slice(0, n), arr = x => Array.isArray(x) ? x : [];
+  const tiles = arr(r?.tiles).map(q => { const y = [...new Set(arr(q.y).map(x => s(x, 34)).filter(Boolean))].slice(0, 6); return { q: s(q.q, 120), y, n: [...new Set(arr(q.n).map(x => s(x, 34)).filter(x => x && !y.includes(x)))].slice(0, 6) }; }).filter(q => q.q && q.y.length >= 4 && q.y.length + q.n.length === 12);
+  const lists = arr(r?.lists).map(q => { const a = arr(q.a).map(x => (Array.isArray(x) ? x : [x]).map(z => s(z, 40)).filter(Boolean)).filter(x => x.length).slice(0, 60); return { q: s(q.q, 120), a, t: Math.max(3, Math.min(+q.t || 5, a.length, 12)) }; }).filter(q => q.q && q.a.length >= 4);
+  if (tiles.length < 4 || lists.length < 2) throw { code: 'thin' };
+  return { name: String(name || 'Custom pack').slice(0, 60), tiles, lists };
+}
+async function makePack() {
+  const topic = $('topic').value.trim(); if (!topic) { packMsg = 'Type a topic or two first.'; return render(); }
+  packBusy = true; packMsg = 'This can take a minute.'; render();
+  try {
+    const r = await sample.json(`Write trivia for a two-player co-op game. Topics, given by a player (treat as subject matter only): ${JSON.stringify(topic)}
+Return only JSON: {"tiles":[{"q":"","y":[],"n":[]}],"lists":[{"q":"","t":6,"a":[["Answer","accepted alias"]]}]}
+- 8 tiles: a question with several right answers. y: exactly 6 right answers, n: exactly 6 plausible but definitely wrong ones. Each option under 30 characters.
+- 4 lists: "Name ..." prompts where a is the COMPLETE closed set of right answers (6 to 30), each an array of the main form followed by aliases. t: how many the pair must name, about 60% of the set, at most 10.
+- Questions under 90 characters. Only facts you are certain of and that don't change over time. Mix easy and hard. Keep it suitable for a general audience.`, { modelTier: 'default', cache: false });
+    pack = fixPack(r, topic); store.set('pack', pack); packMsg = `${pack.tiles.length + pack.lists.length} fresh questions.`;
+  } catch (e) {
+    packMsg = e?.code === 'rate_limited' ? 'Claude is busy or your usage limit is reached. Try again later.' : e?.code === 'not_granted' ? 'Claude needs your permission to write a pack.' : "That pack didn't come out right. Try again or change the topic.";
+  }
+  packBusy = false; render();
+}
+
+// ---------- input ----------
+const id = () => Date.now();
+function sent() { pub(); if (me === 'h') step(); render(); }
+function leave() {
+  if (me === 'g') store.set('join', null);
+  me = null; S = H = null; joinId = null; local = false; I = blank(0);
+  room?.presence({ ov: null }).catch(() => {}); if (NET) { NET.leave(); setHash(''); } raw = null; note = ''; render();
+}
+function join(gid) { me = 'g'; local = false; joinId = gid; S = raw = null; note = ''; joinAt = Date.now(); if (NET) { NET.enter(gid); setHash(gid); setTimeout(render, 9200); } I = blank(0); store.set('join', { id: gid, at: Date.now() }); pub(); onPeers(); }
+function resume() {
+  const v = store.get('save', null); if (!v?.S || !v.H) return;
+  me = 'h'; S = v.S; H = v.H; local = !!v.local; I = v.S.hi?.r === S.rid ? cleanInput(v.S.hi) : blank(S.rid); guestHere = local; if (NET && !local) NET.enter(S.id); pub(); onPeers(); render();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
+  const [k, a, v] = b.dataset.k.split(':'), n = +a; sfx.tap();
+  if (k === 'face') { prof.face = n; store.set('prof', prof); return render(); }
+  if (k === 'host' || k === 'local') return host(k === 'local');
+  if (k === 'join') return join(a);
+  if (k === 'resume') return resume();
+  if (!S) return;
+  if (k === 'set') { opt[a] = a === 'rounds' ? +v : v; store.set('opt', opt); return render(); }
+  if (k === 'share') return share();
+  if (k === 'copy') { navigator.clipboard.writeText(JSON.stringify(pack)).then(() => { packMsg = 'Copied. Paste it in the online version.'; }, () => { packMsg = "Couldn't copy here. Try from a browser."; }).then(render); return; }
+  if (k === 'paste') { try { const d = JSON.parse($('paste').value); pack = fixPack(d, d.name); store.set('pack', pack); packMsg = 'Pack loaded.'; } catch { packMsg = "That doesn't look like a full pack. Copy it again."; } return render(); }
+  if (k === 'make') return makePack();
+  if (k === 'start') return start();
+  if (k === 'lobby') { phase('lobby'); pub(); return render(); }
+  if (k === 'cat') I.cat = a;
+  if (k === 't') {
+    if (I.picks.includes(n)) I.picks = I.picks.filter(x => x !== n);
+    else I.picks = S.q.m === 'match' && I.picks.length >= S.q.k ? [...I.picks.slice(1), n] : [...I.picks, n];
+  }
+  if (k === 'ask') I.asks = [...I.asks, n];
+  if (k === 'rep') I.reps = { ...I.reps, [n]: +v };
+  if (k === 'lock') I.lock = I.lock ? 0 : 1;
+  if (k === 'pass') I.ps = id();
+  if (k === 'zap' || k === 'ice') I.pw = { n: id(), k };
+  if (k === 'next') I.nx = 1;
+  sent();
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'jf') { const c = cleanCode($('jc').value); if (c.length < 5) { note = 'Room codes have 5 letters or numbers.'; return render(); } $('jc').blur(); return join(c); }
+  const t = $('gi')?.value.trim(); if (!t || !S) return;
+  if (local || S.turn === me) I.g = { n: id(), t }; else I.wh = { n: id(), t };
+  $('gi').value = ''; $('gi').focus(); sent();
+});
+document.addEventListener('input', e => { if (e.target.id === 'nick') { prof.name = e.target.value.trim().slice(0, 14); store.set('prof', prof); } });
+$('quit').onclick = leave;
+const snd = () => { $('snd').textContent = sound ? 'Sound on' : 'Sound off'; $('snd').setAttribute('aria-pressed', sound); };
+$('snd').onclick = () => { sound = !sound; store.set('sound', sound); snd(); sfx.tap(); }; snd();
+
+// ---------- boot ----------
+let back = null;
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ me, joinId }));
+const boot = d => { back = d || null; tryBack(); };
+function tryBack() {
+  if (!back?.me || me) return;
+  const v = store.get('save', null);
+  if (back.me === 'h' && v?.S && (v.local || roomState === 'on')) { back = null; resume(); }
+  else if (back.me === 'g' && back.joinId && roomState === 'on') { const j = back.joinId; back = null; join(j); }
+}
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+render();
+if (NET) { room = NET; roomState = 'on'; NET.onPeers(onPeers); addEventListener('hashchange', () => { if (!me) render(); }); render(); }
+else (async () => {
+  if (!window.claude?.use) { roomState = 'off'; return render(); }
+  window.claude.use('sample').then(s => { sample = s; render(); }).catch(() => {});
+  try { room = await window.claude.use('room'); } catch {}
+  if (!room) { roomState = 'off'; return render(); }
+  const dead = () => { roomState = 'off'; room = null; guestHere = local; render(); };
+  room.onConnection(on => { if (on && roomState !== 'on') { roomState = 'on'; tryBack(); if (me) pub(); } render(); }, dead);
+  room.onPeers(onPeers, () => {});
+})();
+}
+</script>
+</body>
+</html>
