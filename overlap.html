@@ -64,7 +64,7 @@ textarea{resize:vertical;min-height:76px;display:block}
 .tile .t{flex:1;min-height:62px;line-height:1.2;font-size:16px;padding:9px 8px}
 .tile .ask{min-height:44px;font-size:14px;padding:4px;border-top:2px solid var(--soft);font-weight:700}
 .tile.on{background:var(--me);color:#fff}
-.tile .ask:disabled{opacity:1}.num{font-weight:800}
+.tile:not(.dead)>button:disabled{opacity:1}.num{font-weight:800}
 .tile.on .ask{border-color:#ffffff55}
 .tile.dead{opacity:.4;text-decoration:line-through}
 .tile.good{background:var(--ok);color:#fff}.tile.bad{background:var(--ink);color:#fff}
@@ -308,6 +308,7 @@ const LEVELS = {
 
 // ---------- state ----------
 let room = null, roomState = 'wait', sample = null;
+let bot = false, BI = null, bt = null;  // practice partner: a computer player in the guest seat
 let me = null, local = false;          // me: 'h' host, 'g' guest
 let S = null, H = null;                // S public state, H host-only secrets
 let I = blank(0), joinId = null, gotAt = 0, guestHere = false;
@@ -398,22 +399,22 @@ function guestPeer() {
 }
 function theirs() {
   if (local) return { ...blank(S.rid), lock: I.lock, picks: S.q?.m === 'match' ? I.picks : [] };
-  const x = me === 'h' ? cleanInput(guestPeer() && ov(guestPeer()).I) : cleanInput(S.hi);
+  const x = bot ? cleanInput(BI) : me === 'h' ? cleanInput(guestPeer() && ov(guestPeer()).I) : cleanInput(S.hi);
   return x.r === S.rid ? x : blank(S.rid);
 }
 const half = w => local ? S.q.t.map((_, i) => i) : S.q.m === 'match' ? S.q.t.map((_, i) => i) : S.q.t.map((_, i) => i).filter(i => (i < S.q.t.length / 2) === (w === 'h'));
 
 // ---------- publishing ----------
 function pub() {
-  if (me === 'h' && S) { S.hi = I; store.set('save', { at: Date.now(), S, H, local }); }
-  if (!room || local) return;
+  if (me === 'h' && S) { S.hi = I; store.set('save', { at: Date.now(), S, H, local, bot }); }
+  if (!room || local || bot) return;
   let o = null;
   if (me === 'h' && S) o = { role: 'host', id: S.id, S };
   else if (me === 'g') o = { role: 'guest', id: joinId, name: prof.name, face: prof.face, I };
   room.presence({ ov: o }).catch(e => console.warn('presence', e?.code));
 }
 function onPeers() {
-  if (me === 'h' && !local) {
+  if (me === 'h' && !local && !bot) {
     const g = guestPeer(); guestHere = !!g;
     if (g) {
       const nm = String(ov(g).name || 'Partner').slice(0, 14), fc = +ov(g).face || 0;
@@ -442,10 +443,10 @@ function cues(old) {
 
 // ---------- host engine ----------
 function phase(ph) { S.ph = ph; S.rid++; I = blank(S.rid); H.seen = { h: {}, g: {} }; }
-function host(isLocal) {
-  local = isLocal; me = 'h'; guestHere = isLocal;
-  S = { id: NET ? newCode() : Math.random().toString(36).slice(2, 8), rid: Date.now() % 1e6, ph: 'lobby', nm: [prof.name || (isLocal ? 'Player 1' : 'Host'), isLocal ? 'Player 2' : ''], fc: [prof.face, 1], gp: '', set: { ...opt } };
-  H = { seen: { h: {}, g: {} } }; I = blank(S.rid); if (NET && !isLocal) { hostAt = Date.now(); NET.enter(S.id); setTimeout(render, 12200); } pub(); render();
+function host(isLocal, isBot) {
+  local = isLocal; bot = !!isBot; BI = bt = null; me = 'h'; guestHere = isLocal || bot;
+  S = { id: NET ? newCode() : Math.random().toString(36).slice(2, 8), rid: Date.now() % 1e6, ph: 'lobby', nm: [prof.name || (isLocal ? 'Player 1' : 'Host'), isLocal ? 'Player 2' : isBot ? 'Dot' : ''], fc: [prof.face, 1], gp: '', set: { ...opt } };
+  H = { seen: { h: {}, g: {} } }; I = blank(S.rid); if (NET && !isLocal && !isBot) { hostAt = Date.now(); NET.enter(S.id); setTimeout(render, 12200); } pub(); render();
 }
 function start() {
   const L = LEVELS[opt.level];
@@ -562,6 +563,38 @@ function finish() {
   phase('end'); sfx.sweep(); pub(); render();
 }
 
+// ---------- practice partner ----------
+// Plays the guest seat at a human pace. It knows most answers, not all of them.
+setInterval(() => {
+  if (!bot || !S || !H || document.hidden) return;
+  const now = Date.now(), wait = (a, b) => { bt.at = now + a + Math.random() * (b - a); }, sure = p => Math.random() < p;
+  if (!BI || BI.r !== S.rid) { BI = blank(S.rid); bt = { at: 0, plan: null, turn: '', quiet: now, asked: false, t0: now }; wait(1200, 2200); return; }
+  if (now < bt.at) return;
+  const done = (a, b) => { wait(a, b); step(); render(); };
+  if (S.ph === 'pick' && S.who === 'g') { BI.cat = shuffle(S.cats)[0]; return done(1000, 1500); }
+  if (S.ph !== 'play') return;
+  if (S.q.m === 'relay') {
+    const open = H.ans.filter(a => !S.found.some(f => f[1] === a[0]));
+    if (bt.turn !== S.turn) { bt.turn = S.turn; bt.quiet = now; bt.said = false; if (S.turn === 'g') return wait(1800, 4200); }
+    if (S.turn === 'g') { if (open.length && sure(.88)) BI.g = { n: now, t: open[Math.random() * Math.min(open.length, 20) | 0][0] }; else BI.ps = now; bt.turn = ''; return done(500, 800); }
+    if (!bt.said && now - bt.quiet > 8000 && open.length) { bt.said = true; BI.wh = { n: now, t: shuffle(open)[0][0] }; return done(500, 800); }
+    return;
+  }
+  const right = i => H.y.includes(i), ask = I.asks.find(i => !(i in BI.reps));
+  if (ask != null) { BI.reps[ask] = +(sure(.9) ? right(ask) : !right(ask)); sfx.ask(); return done(700, 1400); }
+  if (!bt.plan) {
+    const mine = shuffle(half('g'));
+    if (S.q.m === 'match') { const y = mine.filter(i => right(i) && sure(.85)); bt.plan = shuffle([...y, ...mine.filter(i => !right(i))].slice(0, S.q.k)); }
+    else bt.plan = mine.filter(i => sure(right(i) ? .88 : .08));
+    bt.q = S.q.m === 'split' && sure(.8) ? mine[0] : -1;
+  }
+  if (bt.q >= 0 && !bt.asked) { bt.asked = true; BI.asks = [bt.q]; sfx.ask(); return done(900, 1600); }
+  if (bt.q in I.reps && !bt.heard) { bt.heard = true; const q = bt.q; bt.plan = bt.plan.filter(i => i !== q); BI.picks = BI.picks.filter(i => i !== q); if (I.reps[q]) bt.plan.push(q); }
+  const next = bt.plan.find(i => !BI.picks.includes(i) && !S.dead.includes(i));
+  if (next != null) { BI.picks = [...BI.picks, next]; return done(900, 1900); }
+  if (!BI.lock && (I.lock || bt.q < 0 || bt.heard || now - bt.t0 > 20000)) { BI.lock = 1; return done(500, 900); }
+}, 200);
+
 // ---------- clock ----------
 let lastT = performance.now(), lastSec = 0;
 const ticker = setInterval(() => {
@@ -611,8 +644,8 @@ function home() {
   put('form', '');
   const games = peers().filter(p => !p.sameTab && ov(p).role === 'host' && Array.isArray(ov(p).S?.nm)), sv = store.get('save', null);
   put('foot', netJoin() + games.map(p => B('join:' + ov(p).id, `${head(+ov(p).S.fc?.[0] || 0, 'var(--mix)')}<span>Join ${esc(ov(p).S.nm[0])}'s game</span>`, 'join pop')).join('') +
-    `<div class="row">${B('host', 'Host a game', 'go', roomState === 'on' ? '' : 'disabled')}${B('local', 'Play on one phone', 'grow')}</div>` +
-    (sv && sv.S?.ph !== 'end' && sv.S?.ph !== 'lobby' && Date.now() - sv.at < 108e5 && (sv.local || roomState === 'on') ? B('resume', `Resume round ${esc(sv.S.round)} of ${esc(sv.S.set.rounds)}`) : '') +
+    `<div class="row">${B('host', 'Host a game', 'go', roomState === 'on' ? '' : 'disabled')}${B('local', 'Play on one phone', 'grow')}</div>${B('bot', 'Practice with a computer partner')}` +
+    (sv && sv.S?.ph !== 'end' && sv.S?.ph !== 'lobby' && Date.now() - sv.at < 108e5 && (sv.local || sv.bot || roomState === 'on') ? B('resume', `Resume round ${esc(sv.S.round)} of ${esc(sv.S.set.rounds)}`) : '') +
     `<p class="small">${NET ? esc(note) || 'One of you hosts and shares the code. The other joins with it.' : roomState === 'on' ? (games.length ? '' : 'When someone hosts, their game shows up here to join.') : roomState === 'wait' ? 'Connecting to live play…' : "Live play isn't available in this view. Sign in to Claude and open the game from your invite, or play on one phone."}</p>`);
 }
 function netJoin() {
@@ -670,7 +703,7 @@ function play() {
   }
   const sp = q.m === 'split' && !local, asked = T.asks.filter(i => i < q.t.length && !(i in I.reps));
   put('main', `${qhead()}<p>${local ? `Find all ${q.k}.` : sp ? `${q.k} right answers across both phones. You see half.` : `Find the ${q.k}. Only picks you both make will count.`}</p>
-  ${sp && asked.length ? `<div class="asks pop"><span>${tn} asks: is “${esc(q.t[asked[0]])}” right?</span>${B('rep:' + asked[0] + ':1', 'Yes')}${B('rep:' + asked[0] + ':0', 'No')}</div>` : ''}
+  ${sp && asked.length ? `<div class="asks">${asked.map(i => `<span>${tn} asks: is “${esc(q.t[i])}” right?</span>${B('rep:' + i + ':1', 'Yes')}${B('rep:' + i + ':0', 'No')}`).join('')}</div>` : ''}
   <div class="board">${half(me).map(i => {
     const on = I.picks.includes(i), dead = S.dead.includes(i), r = T.reps[i];
     return `<div class="tile ${dead ? 'dead' : on ? 'on' : ''}">${B('t:' + i, esc(q.t[i]), 't', `aria-pressed="${on}" ${dead || I.lock ? 'disabled' : ''}`)}${sp && !dead ? B('ask:' + i, r === 1 ? `${tn} says yes` : r === 0 ? `${tn} says no` : I.asks.includes(i) ? 'Asked…' : `Ask ${tn}`, 'ask', I.asks.includes(i) || I.lock ? 'disabled' : '') : ''}</div>`;
@@ -726,18 +759,18 @@ function sent() { pub(); if (me === 'h') step(); render(); }
 function leave() {
   if (me === 'g') store.set('join', null);
   me = null; S = H = null; joinId = null; local = false; I = blank(0);
-  room?.presence({ ov: null }).catch(() => {}); if (NET) { NET.leave(); setHash(''); } raw = null; note = ''; render();
+  bot = false; room?.presence({ ov: null }).catch(() => {}); if (NET) { NET.leave(); setHash(''); } raw = null; note = ''; render();
 }
 function join(gid) { me = 'g'; local = false; joinId = gid; S = raw = null; note = ''; joinAt = Date.now(); if (NET) { NET.enter(gid); setHash(gid); setTimeout(render, 9200); } I = blank(0); store.set('join', { id: gid, at: Date.now() }); pub(); onPeers(); }
 function resume() {
   const v = store.get('save', null); if (!v?.S || !v.H) return;
-  me = 'h'; S = v.S; H = v.H; local = !!v.local; I = v.S.hi?.r === S.rid ? cleanInput(v.S.hi) : blank(S.rid); guestHere = local; if (NET && !local) NET.enter(S.id); pub(); onPeers(); render();
+  me = 'h'; S = v.S; H = v.H; local = !!v.local; bot = !!v.bot; BI = bt = null; I = v.S.hi?.r === S.rid ? cleanInput(v.S.hi) : blank(S.rid); guestHere = local || bot; if (NET && !local && !bot) NET.enter(S.id); pub(); onPeers(); render();
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-k]'); if (!b || b.disabled) return;
   const [k, a, v] = b.dataset.k.split(':'), n = +a; sfx.tap();
   if (k === 'face') { prof.face = n; store.set('prof', prof); return render(); }
-  if (k === 'host' || k === 'local') return host(k === 'local');
+  if (k === 'host' || k === 'local' || k === 'bot') return host(k === 'local', k === 'bot');
   if (k === 'join') return join(a);
   if (k === 'resume') return resume();
   if (!S) return;
@@ -781,7 +814,7 @@ const boot = d => { back = d || null; tryBack(); };
 function tryBack() {
   if (!back?.me || me) return;
   const v = store.get('save', null);
-  if (back.me === 'h' && v?.S && (v.local || roomState === 'on')) { back = null; resume(); }
+  if (back.me === 'h' && v?.S && (v.local || v.bot || roomState === 'on')) { back = null; resume(); }
   else if (back.me === 'g' && back.joinId && roomState === 'on') { const j = back.joinId; back = null; join(j); }
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
